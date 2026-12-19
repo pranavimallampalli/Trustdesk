@@ -35,15 +35,97 @@ export async function ensureDbReady(db = getDb()) {
   return initPromise;
 }
 
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://trustdesk-app.vercel.app',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+];
+
+function getAllowedOrigins() {
+  const configured = process.env.ALLOWED_ORIGINS;
+  if (!configured) return new Set(DEFAULT_ALLOWED_ORIGINS);
+  return new Set(
+    configured
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean)
+  );
+}
+
+/**
+ * Lightweight zero-dependency per-instance sliding-window rate limiter.
+ * Protects paid Gemini API calls and DB writes from basic burst abuse.
+ * Note: For global cross-instance enforcement on Vercel, pair with Vercel WAF rules.
+ */
+function createRateLimiter({ windowMs = 60_000, maxRequests = 30 } = {}) {
+  const hits = new Map();
+
+  return (req, res, next) => {
+    const now = Date.now();
+    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    const key = forwarded || req.ip || req.socket?.remoteAddress || 'unknown';
+
+    const timestamps = (hits.get(key) || []).filter((ts) => now - ts < windowMs);
+    if (timestamps.length >= maxRequests) {
+      const retryAfterSec = Math.max(1, Math.ceil((windowMs - (now - timestamps[0])) / 1000));
+      res.set('Retry-After', String(retryAfterSec));
+      res.status(429).json({
+        error: 'Rate limit exceeded. Please retry shortly.',
+        retry_after_seconds: retryAfterSec,
+      });
+      return;
+    }
+
+    timestamps.push(now);
+    hits.set(key, timestamps);
+
+    // Opportunistic bound so map cannot grow unboundedly
+    if (hits.size > 1000) {
+      for (const [k, list] of hits.entries()) {
+        if (list.every((ts) => now - ts >= windowMs)) hits.delete(k);
+      }
+    }
+    next();
+  };
+}
+
 export function createApp({
   db = null,
   llmProvider = null,
   enableLlmExplanation = true,
   autoInit = true,
+  rateLimitMax = 30,
+  rateLimitWindowMs = 60_000,
 } = {}) {
   const app = express();
-  app.use(cors());
-  app.use(express.json({ limit: '1mb' }));
+  const allowedOrigins = getAllowedOrigins();
+  const evaluateLimiter = createRateLimiter({
+    windowMs: rateLimitWindowMs,
+    maxRequests: rateLimitMax,
+  });
+
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('X-Frame-Options', 'DENY');
+    res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
+
+  app.use(
+    cors({
+      origin(origin, callback) {
+        // Allow same-origin / server-to-server requests with no Origin header
+        if (!origin || allowedOrigins.has(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
+      methods: ['GET', 'POST', 'OPTIONS'],
+    })
+  );
+  app.use(express.json({ limit: '64kb' }));
 
   const resolveDb = () => db || getDb();
   const resolveLlm = () => llmProvider || createLlmProvider();
@@ -54,7 +136,8 @@ export function createApp({
         await ensureDbReady(resolveDb());
         next();
       } catch (err) {
-        res.status(500).json({ error: 'Database initialization failed', detail: err.message });
+        console.error('[trustdesk] db_init_failed:', err?.name || 'Error');
+        res.status(500).json({ error: 'Database initialization failed' });
       }
     });
   }
@@ -82,7 +165,7 @@ export function createApp({
   // Evaluate a customer request through the hybrid pipeline.
   // Returns the EXACT six-field Problem 2 JSON contract by default.
   // Pass ?include_audit=true to receive { result, audit } for internal reviewer views.
-  app.post('/api/evaluate', async (req, res) => {
+  app.post('/api/evaluate', evaluateLimiter, async (req, res) => {
     const validation = validateEvaluateRequest(req.body);
     if (!validation.valid) {
       res.status(400).json({
@@ -147,8 +230,12 @@ export function createApp({
     }
   });
 
-  // Handle malformed JSON request bodies cleanly
+  // Handle oversized & malformed JSON request bodies cleanly
   app.use((err, _req, res, next) => {
+    if (err?.type === 'entity.too.large') {
+      res.status(413).json({ error: 'Request payload exceeds 64KB limit' });
+      return;
+    }
     if (err?.type === 'entity.parse.failed') {
       res.status(400).json({ error: 'Malformed JSON request body' });
       return;
@@ -181,7 +268,8 @@ export function createApp({
         cases,
       });
     } catch (err) {
-      res.status(500).json({ error: 'Failed to read records', detail: err.message });
+      console.error('[trustdesk] records_read_failed:', err?.name || 'Error');
+      res.status(500).json({ error: 'Failed to read records' });
     }
   });
 
