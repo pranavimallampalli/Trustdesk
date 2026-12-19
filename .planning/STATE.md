@@ -1,7 +1,7 @@
 # Project State — TrustDesk
 
-**Current Phase:** Phase 2 Complete (Ready for Phase 3: Fact Verification & Deterministic Decision Engine)
-**Status:** `phase_2_complete`
+**Current Phase:** Phase 3 Complete (Ready for Phase 4: LLM Provider Abstraction & Gemini Integration)
+**Status:** `phase_3_complete`
 **Last Updated:** 2026-12-19
 
 ## Confirmed Decisions
@@ -57,6 +57,14 @@
 - `server/src/app.js` + `server/src/index.js` + `api/index.js` — Express app factory with `/api/health` and `/api/records` reusable across local Node and Vercel serverless.
 - `server/tests/phase2-check.mjs` — passed all DB, idempotency, conflict-preservation, register-availability, and HTTP endpoint assertions.
 
+## Phase 3 Artifacts Added & Verified
+
+- `server/src/services/factVerifier.js` — Stage 3 pure deterministic verifier: separates `verified_facts`, `unverified_claims`, `contradictions`, `authoritative_conflicts`, `missing_fields`, and `record_anomalies`; validates transaction/approval record integrity; evaluates official approval register state (`available` vs `unavailable`, active/revoked/expired/denied/scope/currency/action checks); ignores injected decision properties.
+- `server/src/services/decisionEngine.js` — Stage 4 pure document-driven deterministic policy evaluator: reads all thresholds/categories/decisions from policy documents; enforces documented precedence (authoritative conflict → malformed record → transaction register unavailable → missing required inputs → unrecognized order → 4-branch manager approval contract → standard policy rules); guarantees traceable `evidence_ids` filtered against authoritative retrieved IDs.
+- `server/src/services/explanationGenerator.js` — Stage 5 deterministic template `reviewer_explanation` generator + `validateExplanationGrounding` guardrail (blocks fabricated policy/record IDs, empty explanations, and wording contradicting the final decision) + `buildDeterministicEvaluation` enforcing the exact 6-field Problem 2 contract.
+- `server/tests/phase3-check.mjs` — comprehensive verification suite covering all 12 fixture cases, 3 paired groups, prompt injection (`CASE-012`), revoked/expired/denied/scope-exceeded/conflicting approvals, malformed/incomplete records, unavailable registers, determinism, and explanation grounding guardrails.
+- **Verification results:** `phase1-check.mjs`, `phase2-check.mjs`, `phase3-check.mjs`, and `seed.js` all **PASSED** (zero extra dependencies installed; `.env` root credential location confirmed).
+
 ## Next Action
 
-Proceed immediately to **Phase 3**: build and unit-test `factVerifier.js`, `decisionEngine.js` (generic document-driven rules + all 4 manager-approval branches + strict precedence), and deterministic template `reviewer_explanation` fallback.
+Ready to start **Phase 4**: implement `llm/provider.js`, `geminiProvider.js`, `mockProvider.js`, `claimExtractor.js` (strict schema validation + prompt-injection framing), and `explainer.js` (Gemini-grounded explanation with automatic `explanationGenerator.js` fallback).

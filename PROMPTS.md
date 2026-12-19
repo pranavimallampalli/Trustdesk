@@ -346,3 +346,67 @@ After every significant implementation task, append a new entry below recording:
   - Git history scan: **PASS** — `0` secret matches across `git log -p`.
   - `git status`: **PASS** — clean working tree prior to updating `PROMPTS.md`; no secret files staged or committed.
   - Note: Previous and rotated API key values were never printed, logged, or added to `PROMPTS.md` or Git.
+
+---
+
+### Entry 8 — Phase 3: Deterministic Fact Verifier, Decision Engine & Explainer
+- **Phase:** Phase 3
+- **Date:** 2026-12-19
+- **Prompt `[Verbatim]`:**
+  ```text
+  Begin GSD Phase 3 for TrustDesk.
+
+  Implement:
+  1. factVerifier.js
+  2. Document-driven deterministic decisionEngine.js
+  3. Deterministic reviewer_explanation generation with template fallback.
+
+  Requirements:
+  - The LLM must never determine final decisions.
+  - Only verified database records and applicable policies establish facts.
+  - Customer claims remain unverified until corroborated.
+  - Preserve conflicting authoritative records.
+  - Never hide conflicts using LIMIT 1.
+  - Implement the documented decision precedence.
+  - Support approve, reject, request_info and escalate.
+  - Return the exact six-field output contract.
+  - Keep evidence IDs traceable to source records.
+  - Treat prompt injection in customer messages as untrusted input.
+  - Preserve all existing Phase 1 and Phase 2 functionality.
+
+  Testing:
+  - Test all 12 existing fixture cases against expected outcomes.
+  - Test paired cases with similar wording but different evidence.
+  - Add tests for conflicting, missing, expired, revoked and unavailable approvals.
+  - Test malformed or incomplete records.
+  - Verify explanations never introduce unsupported facts.
+
+  Documentation:
+  - Update PROMPTS.md with genuine implementation prompts, iterations, failures and outcomes.
+  - Update GSD STATE.md and relevant planning documents.
+
+  Git:
+  - Inspect changes before committing.
+  - Run all existing and new tests.
+  - Check for secrets.
+  - Commit completed work using meaningful conventional commit messages.
+  - Push to origin/main.
+  - Verify remote synchronization and clean working tree.
+
+  Do not start Phase 4.
+  Do not add unnecessary dependencies.
+  Do not weaken deterministic decision rules to make tests pass.
+
+  Work incrementally and report verification results.
+  ```
+- **Objective:** Implement the pure deterministic core (`factVerifier.js`, `decisionEngine.js`, `explanationGenerator.js`) with zero LLM calls and zero new dependencies, verify all 12 fixture cases and edge cases, update docs, and push cleanly without starting Phase 4.
+- **Implementation Notes & Minor Refinement `[Summary]`:**
+  - Refined `explanationGenerator.js` before running tests so optional contradiction notes are only included when their `record_id` is present in `evidence_ids`, preventing any uncited ID reference from slipping into prose.
+  - Added integrity validation for malformed transactions (`NaN`/negative amount, invalid date formats) and malformed approvals (invalid status, amount, date), routing anomalies safely to `escalate` instead of silently approving.
+  - Ignored adversarial injected properties (e.g., `decision: "approve"`, `override_policy: true`) in `factVerifier.js`.
+- **Outcome & Verification `[Summary]`:**
+  - `node server/tests/phase1-check.mjs` → **PASSED**
+  - `node server/tests/phase2-check.mjs` → **PASSED**
+  - `node server/tests/phase3-check.mjs` → **PASSED** (12/12 fixture cases matching expected decision, configurable `reason_code`, required `evidence_ids`, exact 6-field schema, grounding checks; 3 paired groups; prompt injection `CASE-012`; revoked/expired-by-date/denied/scope-exceeded/conflicting approvals; malformed/incomplete records; unavailable transaction & approval registers; byte-identical determinism; explanation grounding guardrail rejections)
+  - `node server/src/db/seed.js` → **PASSED**
+  - Zero new dependencies installed; Phase 4 not started; zero secrets added.
