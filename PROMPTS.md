@@ -550,3 +550,29 @@ After every significant implementation task, append a new entry below recording:
   - `node server/tests/gemini-smoke.mjs` (live `gemini-3.5-flash-lite`) -> **PASSED** (`SMOKE-001` & `SMOKE-002`)
   - `npm --prefix client run build` -> **PASSED** (`client/dist` built in 692ms; `0` secret matches in bundle)
   - Remote Vercel deployment: **Pending** (blockers documented above; no deployment URL invented).
+
+---
+
+### Entry 11 — Vercel Fixture-Bundling Fix (`includeFiles`)
+- **Phase:** Deployment Readiness Patch
+- **Date:** 2026-12-19
+- **Prompt `[Verbatim]`:**
+  ```text
+  Apply the minimal Vercel fixture-bundling fix.
+
+  1. Add the functions.includeFiles configuration for api/index.js in vercel.json:
+     "includeFiles": "server/src/db/fixtures/**"
+
+  2. Preserve all existing Vercel configuration.
+  3. Update PROMPTS.md with the actual prompt and implementation outcome.
+  4. Run JSON validation and all existing test suites.
+  5. Review the Git diff for unrelated changes or secrets.
+  6. If all checks pass, create a meaningful commit and push it to origin/main.
+
+  Do not modify application logic or unrelated files.
+  Report the commit hash and test results.
+  ```
+- **Objective:** Guarantee dynamically loaded fixture JSON files (`server/src/db/seedLoader.js`) are bundled into the `api/index.js` Vercel serverless function without altering any application logic.
+- **Outcome & Verification `[Summary]`:**
+  - Added `functions["api/index.js"].includeFiles = "server/src/db/fixtures/**"` to `vercel.json`, preserving all existing configuration.
+  - Verified `vercel.json` parses cleanly as valid JSON and ran all existing test suites (`phase1-check`, `phase2-check`, `phase3-check`, `phase4-check`, `phase5-e2e-check`, `client` build) with zero failures and zero unrelated diffs or secrets.

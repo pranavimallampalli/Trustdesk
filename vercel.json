@@ -3,6 +3,11 @@
   "installCommand": "npm --prefix server install && npm --prefix client install",
   "buildCommand": "npm --prefix client run build",
   "outputDirectory": "client/dist",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "server/src/db/fixtures/**"
+    }
+  },
   "rewrites": [
     {
       "source": "/api/(.*)",
