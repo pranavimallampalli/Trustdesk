@@ -53,8 +53,8 @@ export function fallbackMinimalExtraction(customerMessage) {
   else if (/\breplacement|replace\b/i.test(text)) requestedAction = 'replacement';
   else if (/\bexchange\b/i.test(text)) requestedAction = 'exchange';
 
-  const amountMatch = text.match(/\$\s*(\d+(?:\.\d{1,2})?)/);
-  const claimedAmount = amountMatch ? Number(amountMatch[1]) : null;
+  const amountMatch = text.match(/\$\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/);
+  const claimedAmount = amountMatch ? Number(amountMatch[1].replace(/,/g, '')) : null;
 
   const claimedManagerApproval =
     /\b(manager|supervisor)\s+(already\s+)?approved\b|\bhave\s+manager\s+approval\b|\bmanager\s+approval\b/i.test(

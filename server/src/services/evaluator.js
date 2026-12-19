@@ -37,6 +37,12 @@ export function validateEvaluateRequest(body) {
   if (body.submitted_at !== undefined && body.submitted_at !== null) {
     if (typeof body.submitted_at !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.submitted_at)) {
       errors.push('submitted_at must use YYYY-MM-DD format');
+    } else {
+      const [y, m, d] = body.submitted_at.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
+        errors.push('submitted_at must be a valid calendar date');
+      }
     }
   }
 

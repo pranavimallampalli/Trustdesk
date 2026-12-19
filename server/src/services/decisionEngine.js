@@ -140,9 +140,26 @@ export function evaluateDecision({ caseId, verification }) {
   }
   ruleTrace.push({ step: 'missing_required_fields_check', result: 'clear' });
 
-  // --- PRECEDENCE 5: No Matching Authoritative Transaction -> request_info ---
+  // --- PRECEDENCE 5: No Matching or Multiple Distinct Authoritative Transactions -> request_info ---
   const txn = verification.primary_transaction;
   if (!txn) {
+    const distinctOrders = Array.from(
+      new Set(
+        (verification.transactions || [])
+          .map((t) => String(t?.entity_ref || '').trim().toUpperCase())
+          .filter(Boolean)
+      )
+    );
+    if (distinctOrders.length > 1) {
+      ruleTrace.push({ step: 'transaction_lookup_check', result: 'multiple_orders' });
+      return finalize({
+        decision: 'request_info',
+        reasonKey: 'MISSING_REQUIRED_INFO',
+        evidenceIds: [missingInfoPolicy?.policy_id],
+        missingFields: ['single_order_id'],
+        detail: 'Multiple distinct orders were referenced; submit one order per request.',
+      });
+    }
     ruleTrace.push({ step: 'transaction_lookup_check', result: 'not_found' });
     return finalize({
       decision: 'request_info',
@@ -242,7 +259,9 @@ export function evaluateDecision({ caseId, verification }) {
     if (
       approvalEval.invalid_reason === 'scope_exceeded' ||
       approvalEval.invalid_reason === 'action_mismatch' ||
-      approvalEval.invalid_reason === 'currency_mismatch'
+      approvalEval.invalid_reason === 'currency_mismatch' ||
+      approvalEval.invalid_reason === 'order_mismatch' ||
+      approvalEval.invalid_reason === 'customer_mismatch'
     ) {
       ruleTrace.push({
         step: 'manager_approval_check',

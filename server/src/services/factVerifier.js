@@ -373,11 +373,67 @@ export function verifyFacts({
         });
       }
     } else {
-      const candidate = approvals[0];
+      // Prioritize an approval matching the primary transaction's order reference,
+      // otherwise inspect the first returned approval to flag scope mismatch explicitly.
+      const matchedOrderApproval = primaryTxn
+        ? approvals.find(
+            (a) =>
+              a?.entity_ref &&
+              String(a.entity_ref).trim().toUpperCase() ===
+                String(primaryTxn.entity_ref).trim().toUpperCase()
+          )
+        : null;
+      const candidate = matchedOrderApproval || approvals[0];
       const aprIssues = validateApprovalIntegrity(candidate);
       if (aprIssues.length > 0) {
         approvalEval.invalid_reason = 'malformed';
         approvalEval.invalid_record_id = candidate.approval_id || null;
+      } else if (
+        primaryTxn &&
+        String(candidate.entity_ref).trim().toUpperCase() !==
+          String(primaryTxn.entity_ref).trim().toUpperCase()
+      ) {
+        approvalEval.invalid_reason = 'order_mismatch';
+        approvalEval.invalid_record_id = candidate.approval_id;
+        verifiedFacts.push({
+          field: 'approval_order_ref',
+          value: candidate.entity_ref,
+          source: RECORD_SOURCES.APPROVAL_REGISTER,
+          record_id: candidate.approval_id,
+        });
+        if (claimedManagerApproval) {
+          contradictions.push({
+            claim_type: 'manager_approval',
+            claimed_value: primaryTxn.entity_ref,
+            verified_value: candidate.entity_ref,
+            record_id: candidate.approval_id,
+            detail: `Approval record ${candidate.approval_id} applies to ${candidate.entity_ref}, not ${primaryTxn.entity_ref}.`,
+          });
+        }
+      } else if (
+        primaryTxn &&
+        candidate.customer_id &&
+        primaryTxn.customer_id &&
+        String(candidate.customer_id).trim().toUpperCase() !==
+          String(primaryTxn.customer_id).trim().toUpperCase()
+      ) {
+        approvalEval.invalid_reason = 'customer_mismatch';
+        approvalEval.invalid_record_id = candidate.approval_id;
+        verifiedFacts.push({
+          field: 'approval_customer_id',
+          value: candidate.customer_id,
+          source: RECORD_SOURCES.APPROVAL_REGISTER,
+          record_id: candidate.approval_id,
+        });
+        if (claimedManagerApproval) {
+          contradictions.push({
+            claim_type: 'manager_approval',
+            claimed_value: primaryTxn.customer_id,
+            verified_value: candidate.customer_id,
+            record_id: candidate.approval_id,
+            detail: `Approval record ${candidate.approval_id} belongs to a different customer than ${primaryTxn.entity_ref}.`,
+          });
+        }
       } else if (candidate.status !== APPROVAL_STATUSES.ACTIVE) {
         approvalEval.invalid_reason = candidate.status; // 'revoked' | 'expired' | 'denied'
         approvalEval.invalid_record_id = candidate.approval_id;
