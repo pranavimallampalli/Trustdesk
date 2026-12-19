@@ -72,9 +72,19 @@ export default function AppShell({
     };
   }, [mobileNavOpen]);
 
+  function toggleMobileNav() {
+    setMobileNavOpen((open) => {
+      const next = !open;
+      if (!next) {
+        requestAnimationFrame(() => menuBtnRef.current?.focus());
+      }
+      return next;
+    });
+  }
+
   function closeMobileNav() {
     setMobileNavOpen(false);
-    menuBtnRef.current?.focus();
+    requestAnimationFrame(() => menuBtnRef.current?.focus());
   }
 
   function handleSelect(viewId) {
@@ -131,8 +141,9 @@ export default function AppShell({
         />
       )}
 
-      {/* Persistent Sidebar */}
+      {/* Persistent Sidebar (Desktop) / Modal Drawer (<= 960px) */}
       <aside
+        id="primary-sidebar"
         className={`sidebar ${mobileNavOpen ? 'is-open' : ''}`}
         aria-label="Primary navigation"
       >
@@ -196,18 +207,19 @@ export default function AppShell({
       </aside>
 
       {/* Main Content Area */}
-      <div className="shell__body">
+      <div className="shell__body" inert={mobileNavOpen ? '' : undefined}>
         <header className="shell-topbar">
           <div className="shell-topbar__left">
             <button
               ref={menuBtnRef}
               type="button"
-              className="icon-btn shell-topbar__menu"
-              aria-label="Open navigation menu"
+              className={`icon-btn shell-topbar__menu ${mobileNavOpen ? 'is-open' : ''}`}
+              aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileNavOpen}
-              onClick={() => setMobileNavOpen(true)}
+              aria-controls="primary-sidebar"
+              onClick={toggleMobileNav}
             >
-              <MenuIcon />
+              {mobileNavOpen ? <CloseIcon /> : <MenuIcon />}
             </button>
             <div>
               <h1 className="page-title">{meta.title}</h1>

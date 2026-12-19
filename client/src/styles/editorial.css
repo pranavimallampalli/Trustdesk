@@ -485,6 +485,55 @@
   box-shadow: 0 0 0 3px rgba(176, 138, 66, 0.22);
 }
 
+/* Fix icon-btn specificity so mobile menu & close buttons stay hidden on desktop (> 960px) */
+.icon-btn.sidebar__close,
+.icon-btn.shell-topbar__menu {
+  display: none;
+}
+
+.icon-btn.shell-topbar__menu.is-open {
+  background: var(--navy-900);
+  color: var(--navy-ink);
+}
+
+@media (max-width: 960px) {
+  .icon-btn.sidebar__close,
+  .icon-btn.shell-topbar__menu {
+    display: inline-flex;
+  }
+}
+
+/* Primary Evaluate Workspace: Full-Width Composer Before Submission */
+.workbench--compose-only {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 960px;
+}
+
+.workbench--compose-only .workbench__composer {
+  position: static;
+}
+
+.workbench--compose-only .composer-card {
+  padding: 26px 28px;
+}
+
+.workbench--compose-only .composer-card textarea {
+  min-height: 170px;
+  font-size: 14.5px;
+}
+
+.dossier-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+
 /* Primary Evaluate Navigation Prominence & History Section Separation */
 .nav-item--primary {
   background: rgba(207, 169, 95, 0.11);

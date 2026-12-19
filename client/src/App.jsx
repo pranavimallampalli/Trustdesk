@@ -267,7 +267,13 @@ export default function App() {
 
       <div key={activeView} className="view-stage">
       {activeView === 'review' && (
-        <div className="workbench">
+        <div
+          className={
+            currentResult || isSubmitting || submitError
+              ? 'workbench'
+              : 'workbench workbench--compose-only'
+          }
+        >
           <div className="workbench__composer">
             <CaseSubmissionForm
               onSubmit={handleEvaluate}
@@ -278,94 +284,79 @@ export default function App() {
             />
           </div>
 
-          <div ref={dossierRef} className="workbench__dossier">
-            {isSubmitting ? (
-              <div className="stack" aria-busy="true" aria-label="Running deterministic evaluation">
-                <section className="card">
-                  <div className="skeleton skeleton--xs" />
-                  <div className="skeleton skeleton--lg" />
-                  <div className="skeleton skeleton--row" />
-                </section>
-                <section className="card">
-                  <div className="skeleton skeleton--sm" />
-                  <div className="skeleton skeleton--bar" />
-                </section>
-                <div className="two-col">
+          {(isSubmitting || submitError || currentResult) && (
+            <div ref={dossierRef} className="workbench__dossier">
+              {isSubmitting ? (
+                <div className="stack" aria-busy="true" aria-label="Running deterministic evaluation">
                   <section className="card">
-                    <div className="skeleton skeleton--sm" />
+                    <div className="skeleton skeleton--xs" />
+                    <div className="skeleton skeleton--lg" />
                     <div className="skeleton skeleton--row" />
                   </section>
                   <section className="card">
                     <div className="skeleton skeleton--sm" />
-                    <div className="skeleton skeleton--row" />
+                    <div className="skeleton skeleton--bar" />
                   </section>
+                  <div className="two-col">
+                    <section className="card">
+                      <div className="skeleton skeleton--sm" />
+                      <div className="skeleton skeleton--row" />
+                    </section>
+                    <section className="card">
+                      <div className="skeleton skeleton--sm" />
+                      <div className="skeleton skeleton--row" />
+                    </section>
+                  </div>
                 </div>
-              </div>
-            ) : submitError && !currentResult ? (
-              <section className="card state-card--error" role="alert">
-                <h2>Evaluation failed</h2>
-                <p className="muted small">{submitError}</p>
-                {lastPayload && (
-                  <div>
+              ) : submitError && !currentResult ? (
+                <section className="card state-card--error" role="alert">
+                  <h2>Evaluation failed</h2>
+                  <p className="muted small">{submitError}</p>
+                  {lastPayload && (
+                    <div>
+                      <button
+                        type="button"
+                        className="btn btn--primary btn--sm"
+                        onClick={() => handleEvaluate(lastPayload)}
+                      >
+                        Retry Evaluation
+                      </button>
+                    </div>
+                  )}
+                </section>
+              ) : currentResult ? (
+                <>
+                  <div className="dossier-toolbar">
+                    <span className="muted small">
+                      Evaluation saved to historical Cases.
+                    </span>
                     <button
                       type="button"
-                      className="btn btn--primary btn--sm"
-                      onClick={() => handleEvaluate(lastPayload)}
+                      className="btn btn--ghost btn--sm"
+                      onClick={handleNewEvaluation}
                     >
-                      Retry Evaluation
+                      Start New Evaluation
                     </button>
                   </div>
-                )}
-              </section>
-            ) : currentResult ? (
-              <>
-                <DecisionReview
-                  result={currentResult}
-                  decisionTimestamp={currentAudit?.created_at || null}
-                  selectedEvidenceId={selectedEvidenceId}
-                  onSelectEvidence={handleSelectEvidence}
-                />
-                <EvidenceInspector
-                  audit={currentAudit}
-                  result={currentResult}
-                  records={records}
-                  customerMessage={currentCustomerMessage}
-                  selectedEvidenceId={selectedEvidenceId}
-                  evidenceSelectTick={evidenceSelectTick}
-                  onSelectEvidence={handleSelectEvidence}
-                />
-              </>
-            ) : (
-              <section className="card dossier-empty">
-                <div>
-                  <p className="eyebrow">Decision Dossier</p>
-                  <h2>Ready to evaluate a customer request</h2>
-                </div>
-                <p className="muted small">
-                  Enter a customer message on the left and click{' '}
-                  <strong>Evaluate Request</strong> to inspect the deterministic verdict,
-                  Evidence Reconciliation Ledger, and authoritative records here.
-                </p>
-                <ol className="flow-steps">
-                  <li>
-                    <span className="flow-steps__num">01</span>
-                    <strong>Extract Claims</strong>
-                    <span className="muted small">All customer statements start unverified.</span>
-                  </li>
-                  <li>
-                    <span className="flow-steps__num">02</span>
-                    <strong>Verify Records</strong>
-                    <span className="muted small">Policies, ledgers &amp; approvals checked in full.</span>
-                  </li>
-                  <li>
-                    <span className="flow-steps__num">03</span>
-                    <strong>Emit Verdict</strong>
-                    <span className="muted small">Structured decision record with traceable evidence IDs.</span>
-                  </li>
-                </ol>
-              </section>
-            )}
-          </div>
+                  <DecisionReview
+                    result={currentResult}
+                    decisionTimestamp={currentAudit?.created_at || null}
+                    selectedEvidenceId={selectedEvidenceId}
+                    onSelectEvidence={handleSelectEvidence}
+                  />
+                  <EvidenceInspector
+                    audit={currentAudit}
+                    result={currentResult}
+                    records={records}
+                    customerMessage={currentCustomerMessage}
+                    selectedEvidenceId={selectedEvidenceId}
+                    evidenceSelectTick={evidenceSelectTick}
+                    onSelectEvidence={handleSelectEvidence}
+                  />
+                </>
+              ) : null}
+            </div>
+          )}
         </div>
       )}
 

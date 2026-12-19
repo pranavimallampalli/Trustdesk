@@ -925,3 +925,33 @@ After every significant implementation task, append a new entry below recording:
   - Backend/config immutability (`git diff --stat 0c8e204 -- server/ api/ vercel.json .env.example`) -> **CLEAN**.
   - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
   - **Status:** Committed on `redesign-review` (one focused commit); **not pushed to `main` and not deployed**.
+
+---
+
+### Entry 23 — Navigation Drawer Toggle/Cascade Fix & Full-Width Evaluate Primary Workspace (`redesign-review`)
+- **Phase:** Post-Review Functional & Layout Correction
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  Fix the TrustDesk navigation interactions and primary evaluation experience on redesign-review (from 95e2de0):
+  1. Fix hamburger navigation: toggle open/close, update visual state, keyboard activation, aria-expanded, close on destination/backdrop, prevent background interaction while open.
+  2. Fix Cancel/Close button inside drawer: close drawer via same state setter without triggering navigation/submission.
+  3. Make Evaluate the actual primary workspace: immediate full-width primary workspace on load, prominent customer message and submit action, compact metadata, no reliance on New Evaluation to reach the form.
+  4. New Evaluation behaviour: all inputs start empty, optional sample loader, dossier + reconciliation ledger after submit, Start New Evaluation clears inputs and stale results while preserving case in Cases history.
+  Run frontend build, all 6 backend suites, secret scan, update PROMPTS.md, and commit once.
+  ```
+- **Root Causes Identified `[Summary]`:**
+  1. **CSS Cascade Bug (`components.css` overriding `base.css`):** `.icon-btn` (`display: inline-flex`) in `components.css` loaded after `base.css` with equal specificity `(0,1,0)`, overriding `.sidebar__close { display: none; }` and `.shell-topbar__menu { display: none; }` on desktop (`> 960px`). That left the sidebar close `X` and topbar hamburger visible on desktop where `mobileNavOpen` was `false`.
+  2. **One-Way Hamburger Handler (`AppShell.jsx`):** The hamburger button called `setMobileNavOpen(true)` instead of toggling, lacked `aria-controls="primary-sidebar"`, and did not render `inert` on `.shell__body` when open.
+  3. **Squeezed Initial Evaluate Layout (`App.jsx`):** Rendering a 40%/60% split with a dashed empty dossier box squeezed the primary form to 40% width before any submission.
+- **Changes `[Summary]`:**
+  - `client/src/components/AppShell.jsx`: Implemented `toggleMobileNav` (open/close toggle with focus return), dynamic `aria-label`, `aria-expanded`, `aria-controls="primary-sidebar"`, `is-open` class + `CloseIcon`/`MenuIcon` swap, `inert` on `.shell__body` while open, and preserved `closeMobileNav` on backdrop click, `Esc`, and the drawer's `X` button.
+  - `client/src/styles/editorial.css`: Fixed `.icon-btn.sidebar__close` / `.icon-btn.shell-topbar__menu` specificity so they stay hidden above `960px` and `inline-flex` at `<= 960px`; added `.workbench--compose-only` full-width primary workspace before submission and `.dossier-toolbar` with `"Start New Evaluation"` after submission.
+  - `client/src/App.jsx`: Switched initial `review` view to `.workbench--compose-only` when no result/loading/error is present, and rendered the Decision Dossier + Evidence Reconciliation Ledger + `"Start New Evaluation"` bar once submitted.
+- **Outcome & Verification `[Summary]`:**
+  - `npm --prefix client run build` -> **PASSED** (`724ms`, 50 modules; CSS `68.60 kB`, JS `305.12 kB`).
+  - Secret scan (`client/src`, `client/dist`) -> **PASSED** (`SECRET_SCAN_CLEAN`).
+  - Backend/config immutability (`git diff --stat 95e2de0 -- server/ api/ vercel.json .env.example`) -> **CLEAN**.
+  - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
+  - **Browser QA Note:** Interactive browser verification should be performed in your browser (`http://localhost:4173` or `npm --prefix client run preview`) since Chrome DevTools MCP is not connected (`DevToolsActivePort` unavailable).
+  - **Status:** Committed on `redesign-review` (one focused commit); **not pushed to `main` and not deployed**.
