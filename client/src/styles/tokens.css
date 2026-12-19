@@ -1,0 +1,86 @@
+/* =========================================================================
+   TrustDesk Design System — "Precision Desk + Editorial Warmth"
+   Cool neutral surfaces with subtle warm undertones, crisp white elevation,
+   deep navy/cobalt primary accents, restrained semantic decision tones.
+   ========================================================================= */
+
+:root {
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Neutrals — cool slate with subtle warm paper undertone */
+  --bg-canvas: #f5f5f2;
+  --bg-sidebar: #f0efe9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f7f7f4;
+  --bg-muted: #ecebe5;
+  --bg-code: #121a28;
+
+  --border-hairline: #e3e2dc;
+  --border-default: #d5d4cc;
+  --border-strong: #b8b7ae;
+
+  --ink-primary: #141b26;
+  --ink-secondary: #394456;
+  --ink-muted: #606b7c;
+  --ink-faint: #848e9c;
+  --ink-on-dark: #f4f6f9;
+
+  /* Brand Accent — Deep Trust Navy / Cobalt */
+  --accent: #1d3c78;
+  --accent-hover: #152e5e;
+  --accent-soft: #eef2f9;
+  --accent-border: #c5d3ea;
+  --focus-ring: rgba(29, 60, 120, 0.22);
+
+  /* Semantic Decision Colors — restrained, high-contrast, dignified */
+  --approve-fg: #115e43;
+  --approve-bg: #eef7f3;
+  --approve-border: #b6dfd0;
+  --approve-accent: #1b7f5a;
+
+  --reject-fg: #8c2323;
+  --reject-bg: #fbf1f1;
+  --reject-border: #ecc6c6;
+  --reject-accent: #b83232;
+
+  --request-fg: #825306;
+  --request-bg: #fcf7eb;
+  --request-border: #ebd7aa;
+  --request-accent: #b87a14;
+
+  --escalate-fg: #4a357d;
+  --escalate-bg: #f4f2fa;
+  --escalate-border: #d4cceb;
+  --escalate-accent: #684ea8;
+
+  /* Spacing & Sizing */
+  --sidebar-width: 244px;
+  --topbar-height: 60px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radii */
+  --radius-xs: 5px;
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 999px;
+
+  /* Subtle tactile elevation */
+  --shadow-xs: 0 1px 2px rgba(20, 27, 38, 0.04);
+  --shadow-sm: 0 1px 3px rgba(20, 27, 38, 0.05), 0 1px 2px rgba(20, 27, 38, 0.03);
+  --shadow-md: 0 8px 24px rgba(20, 27, 38, 0.08), 0 2px 6px rgba(20, 27, 38, 0.04);
+
+  /* Purposeful Motion */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-base: 190ms;
+}

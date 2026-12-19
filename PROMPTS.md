@@ -631,3 +631,27 @@ After every significant implementation task, append a new entry below recording:
   - All suites passed: `phase1-check`, `phase2-check`, `phase3-check`, `phase4-check`, `phase5-e2e-check`, `phase6-audit-check`, and `npm --prefix client run build`.
   - No secrets exposed; no env vars modified; no destructive DB changes; no frontend redesign started.
   - **Note:** A fresh Vercel production deployment is required to apply these backend hardening fixes live.
+
+---
+
+### Entry 13 — Frontend Redesign Stage 1: Design System & Application Shell
+- **Phase:** Frontend Redesign — Stage 1
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  We have selected the TrustDesk visual direction: PRECISION DESK + EDITORIAL WARMTH.
+  Begin the frontend redesign.
+  Stage 1: Create the design system and application shell.
+  Commit each meaningful stage separately. Do not deploy until the complete redesign passes verification.
+  Start with Stage 1 and report the result before continuing.
+  ```
+- **Objective:** Establish the modular CSS design system (warm neutral canvas, crisp white elevation, deep navy/cobalt accent, restrained semantic decision tones, Inter + IBM Plex Mono), distinctive geometric TrustDesk SVG mark & icons, and persistent responsive sidebar shell (`AppShell.jsx`) while preserving every existing backend contract and workflow, with explicit evaluation (no auto-trigger when opening unevaluated cases).
+- **Changes `[Summary]`:**
+  - Updated `client/index.html` to load Inter and IBM Plex Mono with system fallbacks and TrustDesk metadata.
+  - Replaced monolithic `client/src/styles.css` with modular `client/src/styles/{tokens,base,components}.css`.
+  - Added `client/src/components/Icons.jsx` (custom geometric TrustDesk shield-seal mark + minimalist inline SVG icons; zero icon library deps added).
+  - Added `client/src/components/AppShell.jsx` (persistent responsive sidebar with live counts, system status card, mobile slide-over drawer with `Esc` close, sticky header bar, skip-to-content accessibility link, `prefers-reduced-motion` support).
+  - Updated `client/src/main.jsx`, `client/src/App.jsx`, and `client/src/components/CaseSubmissionForm.jsx` to mount cleanly inside `AppShell` and prefill unevaluated cases in the composer rather than auto-evaluating on open.
+- **Outcome & Verification `[Summary]`:**
+  - `npm --prefix client run build` -> **PASSED** (built in 605ms; 38 modules; zero warnings; zero server or env files modified; zero new dependencies added).
+  - Not deployed yet (awaiting completion of Stages 2–5).

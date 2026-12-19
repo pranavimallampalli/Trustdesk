@@ -6,17 +6,19 @@ import {
   fetchHealth,
   fetchRecords,
 } from './api.js';
+import AppShell from './components/AppShell.jsx';
 import DecisionBadge from './components/DecisionBadge.jsx';
 import CaseSubmissionForm from './components/CaseSubmissionForm.jsx';
 import DecisionReview from './components/DecisionReview.jsx';
 import EvidenceInspector from './components/EvidenceInspector.jsx';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('review');
+  const [activeView, setActiveView] = useState('overview');
   const [health, setHealth] = useState(null);
   const [records, setRecords] = useState(null);
   const [cases, setCases] = useState([]);
   const [caseFilter, setCaseFilter] = useState('all');
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -24,8 +26,10 @@ export default function App() {
   const [currentResult, setCurrentResult] = useState(null);
   const [currentAudit, setCurrentAudit] = useState(null);
   const [selectedEvidenceId, setSelectedEvidenceId] = useState(null);
+  const [draftPrefill, setDraftPrefill] = useState(null);
 
   async function refreshOverview() {
+    setIsRefreshing(true);
     try {
       const [h, r, c] = await Promise.all([fetchHealth(), fetchRecords(), fetchCases()]);
       setHealth(h);
@@ -34,6 +38,8 @@ export default function App() {
       setLoadError('');
     } catch (err) {
       setLoadError(err.message || 'Unable to connect to TrustDesk backend.');
+    } finally {
+      setIsRefreshing(false);
     }
   }
 
@@ -75,7 +81,7 @@ export default function App() {
       setCurrentResult(data.result);
       setCurrentAudit(data.audit);
       setSelectedEvidenceId(data.result.evidence_ids?.[0] || null);
-      setActiveTab('review');
+      setActiveView('review');
       const c = await fetchCases();
       setCases(c.cases || []);
     } catch (err) {
@@ -85,22 +91,28 @@ export default function App() {
     }
   }
 
+  /**
+   * Opens a case for inspection WITHOUT automatically triggering POST /api/evaluate.
+   * For unevaluated cases, loads the request into the composer for explicit evaluation.
+   */
   async function handleOpenCase(caseId) {
     try {
       const detail = await fetchCaseDetail(caseId);
       const ev = detail.latest_evaluation;
       if (!ev) {
         setSubmitError('');
-        setActiveTab('review');
-        await handleEvaluate({
+        setCurrentResult(null);
+        setCurrentAudit(null);
+        setSelectedEvidenceId(null);
+        setDraftPrefill({
+          key: `${detail.case_id}-${Date.now()}`,
           case_id: detail.case_id,
-          customer_id: detail.customer_id || undefined,
-          submitted_at: detail.submitted_at,
-          pair_group_id: detail.pair_group_id || undefined,
-          scenario_type: detail.scenario_type || undefined,
-          register_overrides: detail.submitted_metadata?.register_overrides || undefined,
+          customer_id: detail.customer_id || '',
+          submitted_at: detail.submitted_at || '2026-12-19',
+          approvalOverride: detail.submitted_metadata?.register_overrides?.approvals || 'default',
           customer_message: detail.customer_message,
         });
+        setActiveView('review');
         return;
       }
 
@@ -131,148 +143,88 @@ export default function App() {
         explanation_source: ev.explanation_source,
       });
       setSelectedEvidenceId(ev.evidence_ids?.[0] || null);
-      setActiveTab('review');
+      setActiveView('review');
     } catch (err) {
       setLoadError(err.message || 'Failed to load case details.');
     }
   }
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="container topbar__inner">
-          <div className="brand">
-            <div className="brand__mark" aria-hidden="true">
-              TD
-            </div>
-            <div>
-              <h1>TrustDesk</h1>
-              <p className="brand__subtitle">
-                Evidence-backed customer request review &amp; deception detection
-              </p>
-            </div>
-          </div>
-
-          <div className="health-strip">
-            <span className={`health-dot ${health?.status === 'ok' ? 'is-ok' : 'is-err'}`} />
-            <span>
-              {health
-                ? `DB ${health.db} · ${health.policies_loaded} policies · LLM ${health.llm_provider}`
-                : 'Connecting…'}
-            </span>
-          </div>
+    <AppShell
+      activeView={activeView}
+      onNavigate={setActiveView}
+      health={health}
+      counts={{
+        cases: cases.length,
+        pairs: pairedGroups.length,
+        policies: records?.policies?.length,
+      }}
+      onRefresh={refreshOverview}
+      isRefreshing={isRefreshing}
+      headerActions={
+        activeView !== 'review' ? (
+          <button
+            type="button"
+            className="btn btn--primary btn--sm"
+            onClick={() => setActiveView('review')}
+          >
+            New Evaluation
+          </button>
+        ) : null
+      }
+    >
+      {loadError && (
+        <div className="alert alert--error" role="alert">
+          {loadError}
         </div>
-      </header>
+      )}
 
-      <main className="container main">
-        {loadError && (
-          <div className="alert alert--error" role="alert">
-            {loadError}
-          </div>
-        )}
+      {activeView === 'overview' && (
+        <div className="stack">
+          <section className="kpi-grid" aria-label="Case decision summary">
+            <div className="kpi-card">
+              <span className="kpi-card__label">Total Cases</span>
+              <strong className="kpi-card__value">{summaryCounts.total}</strong>
+            </div>
+            <div className="kpi-card kpi-card--approve">
+              <span className="kpi-card__label">Approve</span>
+              <strong className="kpi-card__value">{summaryCounts.approve}</strong>
+            </div>
+            <div className="kpi-card kpi-card--reject">
+              <span className="kpi-card__label">Reject</span>
+              <strong className="kpi-card__value">{summaryCounts.reject}</strong>
+            </div>
+            <div className="kpi-card kpi-card--request_info">
+              <span className="kpi-card__label">Request Info</span>
+              <strong className="kpi-card__value">{summaryCounts.request_info}</strong>
+            </div>
+            <div className="kpi-card kpi-card--escalate">
+              <span className="kpi-card__label">Escalate</span>
+              <strong className="kpi-card__value">{summaryCounts.escalate}</strong>
+            </div>
+          </section>
 
-        <section className="kpi-grid" aria-label="Case decision summary">
-          <div className="kpi-card">
-            <span className="kpi-card__label">Total Cases</span>
-            <strong className="kpi-card__value">{summaryCounts.total}</strong>
-          </div>
-          <div className="kpi-card kpi-card--approve">
-            <span className="kpi-card__label">Approve</span>
-            <strong className="kpi-card__value">{summaryCounts.approve}</strong>
-          </div>
-          <div className="kpi-card kpi-card--reject">
-            <span className="kpi-card__label">Reject</span>
-            <strong className="kpi-card__value">{summaryCounts.reject}</strong>
-          </div>
-          <div className="kpi-card kpi-card--request_info">
-            <span className="kpi-card__label">Request Info</span>
-            <strong className="kpi-card__value">{summaryCounts.request_info}</strong>
-          </div>
-          <div className="kpi-card kpi-card--escalate">
-            <span className="kpi-card__label">Escalate</span>
-            <strong className="kpi-card__value">{summaryCounts.escalate}</strong>
-          </div>
-        </section>
-
-        <nav className="tabs" aria-label="Workspace sections">
-          <button
-            type="button"
-            className={`tab ${activeTab === 'review' ? 'is-active' : ''}`}
-            onClick={() => setActiveTab('review')}
-          >
-            Evaluate &amp; Review
-          </button>
-          <button
-            type="button"
-            className={`tab ${activeTab === 'cases' ? 'is-active' : ''}`}
-            onClick={() => setActiveTab('cases')}
-          >
-            Case Queue ({cases.length})
-          </button>
-          <button
-            type="button"
-            className={`tab ${activeTab === 'pairs' ? 'is-active' : ''}`}
-            onClick={() => setActiveTab('pairs')}
-          >
-            Paired Cases ({pairedGroups.length})
-          </button>
-          <button
-            type="button"
-            className={`tab ${activeTab === 'records' ? 'is-active' : ''}`}
-            onClick={() => setActiveTab('records')}
-          >
-            Reference Records
-          </button>
-        </nav>
-
-        {activeTab === 'review' && (
-          <div className="stack">
-            <CaseSubmissionForm
-              onSubmit={handleEvaluate}
-              isSubmitting={isSubmitting}
-              error={submitError}
-            />
-            {currentResult && (
-              <>
-                <DecisionReview
-                  result={currentResult}
-                  onSelectEvidence={(id) => setSelectedEvidenceId(id)}
-                />
-                <EvidenceInspector
-                  audit={currentAudit}
-                  result={currentResult}
-                  records={records}
-                  selectedEvidenceId={selectedEvidenceId}
-                />
-              </>
-            )}
-          </div>
-        )}
-
-        {activeTab === 'cases' && (
           <section className="card">
             <div className="card__header">
-              <h2>Case Queue</h2>
-              <div className="pill-row">
-                {['all', 'approve', 'reject', 'request_info', 'escalate', 'pending'].map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    className={`filter-pill ${caseFilter === f ? 'is-active' : ''}`}
-                    onClick={() => setCaseFilter(f)}
-                  >
-                    {f === 'all' ? 'All' : f.replace('_', ' ')}
-                  </button>
-                ))}
+              <div>
+                <h2>Recent Cases</h2>
+                <p className="muted small">
+                  Select a case to inspect its verdict or load it into the composer for explicit evaluation.
+                </p>
               </div>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => setActiveView('cases')}
+              >
+                View Full Queue
+              </button>
             </div>
-
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
                     <th>Case ID</th>
-                    <th>Scenario</th>
                     <th>Decision</th>
                     <th>Reason Code</th>
                     <th>Customer Message</th>
@@ -280,12 +232,11 @@ export default function App() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredCases.map((c) => (
+                  {cases.slice(0, 6).map((c) => (
                     <tr key={c.case_id}>
                       <td>
                         <code>{c.case_id}</code>
                       </td>
-                      <td className="muted small">{c.scenario_type || 'custom'}</td>
                       <td>
                         <DecisionBadge decision={c.latest_evaluation?.decision} size="sm" />
                       </td>
@@ -293,7 +244,7 @@ export default function App() {
                         {c.latest_evaluation ? (
                           <code className="mini-code">{c.latest_evaluation.reason_code}</code>
                         ) : (
-                          <span className="muted small">—</span>
+                          <span className="muted small">Unevaluated</span>
                         )}
                       </td>
                       <td className="msg-cell">{c.customer_message}</td>
@@ -303,15 +254,15 @@ export default function App() {
                           className="btn btn--ghost btn--sm"
                           onClick={() => handleOpenCase(c.case_id)}
                         >
-                          {c.latest_evaluation ? 'Inspect' : 'Evaluate'}
+                          {c.latest_evaluation ? 'Inspect' : 'Open'}
                         </button>
                       </td>
                     </tr>
                   ))}
-                  {filteredCases.length === 0 && (
+                  {cases.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="muted empty-cell">
-                        No cases match this filter.
+                      <td colSpan={5} className="muted empty-cell">
+                        No cases loaded yet.
                       </td>
                     </tr>
                   )}
@@ -319,169 +270,266 @@ export default function App() {
               </table>
             </div>
           </section>
-        )}
+        </div>
+      )}
 
-        {activeTab === 'pairs' && (
-          <div className="stack">
-            {pairedGroups.map(([groupId, items]) => (
-              <section key={groupId} className="card">
-                <div className="card__header">
-                  <div>
-                    <h2>
-                      Pair Group: <code>{groupId}</code>
-                    </h2>
-                    <p className="muted small">
-                      Similar customer wording evaluated against different authoritative backend
-                      evidence.
-                    </p>
-                  </div>
-                </div>
-                <div className="two-col">
-                  {items.map((c) => (
-                    <div key={c.case_id} className="pair-card">
-                      <div className="pair-card__head">
-                        <code>{c.case_id}</code>
-                        <DecisionBadge decision={c.latest_evaluation?.decision} size="sm" />
-                      </div>
-                      <p className="small muted">{c.customer_message}</p>
-                      {c.latest_evaluation && (
-                        <p className="small">
-                          <strong>Reason:</strong>{' '}
-                          <code className="mini-code">{c.latest_evaluation.reason_code}</code>
-                        </p>
+      {activeView === 'review' && (
+        <div className="stack">
+          <CaseSubmissionForm
+            onSubmit={handleEvaluate}
+            isSubmitting={isSubmitting}
+            error={submitError}
+            prefill={draftPrefill}
+          />
+          {currentResult && (
+            <>
+              <DecisionReview
+                result={currentResult}
+                onSelectEvidence={(id) => setSelectedEvidenceId(id)}
+              />
+              <EvidenceInspector
+                audit={currentAudit}
+                result={currentResult}
+                records={records}
+                selectedEvidenceId={selectedEvidenceId}
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      {activeView === 'cases' && (
+        <section className="card">
+          <div className="card__header">
+            <h2>Case Queue</h2>
+            <div className="pill-row">
+              {['all', 'approve', 'reject', 'request_info', 'escalate', 'pending'].map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className={`filter-pill ${caseFilter === f ? 'is-active' : ''}`}
+                  onClick={() => setCaseFilter(f)}
+                >
+                  {f === 'all' ? 'All' : f.replace('_', ' ')}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Case ID</th>
+                  <th>Scenario</th>
+                  <th>Decision</th>
+                  <th>Reason Code</th>
+                  <th>Customer Message</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {filteredCases.map((c) => (
+                  <tr key={c.case_id}>
+                    <td>
+                      <code>{c.case_id}</code>
+                    </td>
+                    <td className="muted small">{c.scenario_type || 'custom'}</td>
+                    <td>
+                      <DecisionBadge decision={c.latest_evaluation?.decision} size="sm" />
+                    </td>
+                    <td>
+                      {c.latest_evaluation ? (
+                        <code className="mini-code">{c.latest_evaluation.reason_code}</code>
+                      ) : (
+                        <span className="muted small">—</span>
                       )}
+                    </td>
+                    <td className="msg-cell">{c.customer_message}</td>
+                    <td>
                       <button
                         type="button"
                         className="btn btn--ghost btn--sm"
                         onClick={() => handleOpenCase(c.case_id)}
                       >
-                        {c.latest_evaluation ? 'Inspect Evidence' : 'Evaluate Case'}
+                        {c.latest_evaluation ? 'Inspect' : 'Open in Composer'}
                       </button>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ))}
+                    </td>
+                  </tr>
+                ))}
+                {filteredCases.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="muted empty-cell">
+                      No cases match this filter.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
-        )}
+        </section>
+      )}
 
-        {activeTab === 'records' && records && (
-          <div className="stack">
-            <section className="card">
-              <h2>Official Policies ({records.policies.length})</h2>
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Policy ID</th>
-                      <th>Category</th>
-                      <th>Title</th>
-                      <th>Summary</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {records.policies.map((p) => (
-                      <tr key={p.policy_id}>
-                        <td>
-                          <code>{p.policy_id}</code>
-                        </td>
-                        <td>
-                          <span className="mini-tag">{p.category}</span>
-                        </td>
-                        <td>{p.title}</td>
-                        <td className="small muted">{p.body_text}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            <section className="card">
-              <h2>Transactions ({records.transactions.length})</h2>
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Record ID</th>
-                      <th>Order Ref</th>
-                      <th>Category</th>
-                      <th>Amount</th>
-                      <th>Delivered</th>
-                      <th>Refund</th>
-                      <th>Source System</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {records.transactions.map((t) => (
-                      <tr key={t.record_id}>
-                        <td>
-                          <code>{t.record_id}</code>
-                        </td>
-                        <td>
-                          <code>{t.entity_ref}</code>
-                        </td>
-                        <td>{t.category}</td>
-                        <td>
-                          {t.amount.toFixed(2)} {t.currency}
-                        </td>
-                        <td>{t.delivery_date || '—'}</td>
-                        <td>{t.refund_status}</td>
-                        <td className="muted small">{t.source_system}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            <section className="card">
+      {activeView === 'pairs' && (
+        <div className="stack">
+          {pairedGroups.map(([groupId, items]) => (
+            <section key={groupId} className="card">
               <div className="card__header">
-                <h2>Approval Register ({records.approvals.length})</h2>
-                <span className="mini-tag">
-                  Status: {records.register_statuses?.approvals?.status || 'unknown'}
-                </span>
+                <div>
+                  <h2>
+                    Pair Group: <code>{groupId}</code>
+                  </h2>
+                  <p className="muted small">
+                    Similar customer wording evaluated against different authoritative backend
+                    evidence.
+                  </p>
+                </div>
               </div>
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Approval ID</th>
-                      <th>Order Ref</th>
-                      <th>Action</th>
-                      <th>Max Amount</th>
-                      <th>Status</th>
-                      <th>Expires</th>
-                      <th>Source</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {records.approvals.map((a) => (
-                      <tr key={a.approval_id}>
-                        <td>
-                          <code>{a.approval_id}</code>
-                        </td>
-                        <td>
-                          <code>{a.entity_ref}</code>
-                        </td>
-                        <td>{a.action_type}</td>
-                        <td>
-                          {a.max_amount.toFixed(2)} {a.currency}
-                        </td>
-                        <td>
-                          <span className="mini-tag">{a.status}</span>
-                        </td>
-                        <td>{a.expires_at || '—'}</td>
-                        <td className="muted small">{a.source_system}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="two-col">
+                {items.map((c) => (
+                  <div key={c.case_id} className="pair-card">
+                    <div className="pair-card__head">
+                      <code>{c.case_id}</code>
+                      <DecisionBadge decision={c.latest_evaluation?.decision} size="sm" />
+                    </div>
+                    <p className="small muted">{c.customer_message}</p>
+                    {c.latest_evaluation && (
+                      <p className="small">
+                        <strong>Reason:</strong>{' '}
+                        <code className="mini-code">{c.latest_evaluation.reason_code}</code>
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => handleOpenCase(c.case_id)}
+                    >
+                      {c.latest_evaluation ? 'Inspect Evidence' : 'Open in Composer'}
+                    </button>
+                  </div>
+                ))}
               </div>
             </section>
-          </div>
-        )}
-      </main>
-    </div>
+          ))}
+        </div>
+      )}
+
+      {activeView === 'records' && records && (
+        <div className="stack">
+          <section className="card">
+            <h2>Official Policies ({records.policies.length})</h2>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Policy ID</th>
+                    <th>Category</th>
+                    <th>Title</th>
+                    <th>Summary</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {records.policies.map((p) => (
+                    <tr key={p.policy_id}>
+                      <td>
+                        <code>{p.policy_id}</code>
+                      </td>
+                      <td>
+                        <span className="mini-tag">{p.category}</span>
+                      </td>
+                      <td>{p.title}</td>
+                      <td className="small muted">{p.body_text}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="card">
+            <h2>Transactions ({records.transactions.length})</h2>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Record ID</th>
+                    <th>Order Ref</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th>Delivered</th>
+                    <th>Refund</th>
+                    <th>Source System</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {records.transactions.map((t) => (
+                    <tr key={t.record_id}>
+                      <td>
+                        <code>{t.record_id}</code>
+                      </td>
+                      <td>
+                        <code>{t.entity_ref}</code>
+                      </td>
+                      <td>{t.category}</td>
+                      <td>
+                        {t.amount.toFixed(2)} {t.currency}
+                      </td>
+                      <td>{t.delivery_date || '—'}</td>
+                      <td>{t.refund_status}</td>
+                      <td className="muted small">{t.source_system}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="card__header">
+              <h2>Approval Register ({records.approvals.length})</h2>
+              <span className="mini-tag">
+                Status: {records.register_statuses?.approvals?.status || 'unknown'}
+              </span>
+            </div>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Approval ID</th>
+                    <th>Order Ref</th>
+                    <th>Action</th>
+                    <th>Max Amount</th>
+                    <th>Status</th>
+                    <th>Expires</th>
+                    <th>Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {records.approvals.map((a) => (
+                    <tr key={a.approval_id}>
+                      <td>
+                        <code>{a.approval_id}</code>
+                      </td>
+                      <td>
+                        <code>{a.entity_ref}</code>
+                      </td>
+                      <td>{a.action_type}</td>
+                      <td>
+                        {a.max_amount.toFixed(2)} {a.currency}
+                      </td>
+                      <td>
+                        <span className="mini-tag">{a.status}</span>
+                      </td>
+                      <td>{a.expires_at || '—'}</td>
+                      <td className="muted small">{a.source_system}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
+    </AppShell>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 const DEMO_SCENARIOS = [
   {
@@ -93,7 +93,7 @@ const DEMO_SCENARIOS = [
   },
 ];
 
-export default function CaseSubmissionForm({ onSubmit, isSubmitting, error }) {
+export default function CaseSubmissionForm({ onSubmit, isSubmitting, error, prefill = null }) {
   const [customerMessage, setCustomerMessage] = useState(DEMO_SCENARIOS[0].customer_message);
   const [caseId, setCaseId] = useState('');
   const [orderIdHint, setOrderIdHint] = useState('');
@@ -101,6 +101,17 @@ export default function CaseSubmissionForm({ onSubmit, isSubmitting, error }) {
   const [submittedAt, setSubmittedAt] = useState('2026-12-19');
   const [approvalOverride, setApprovalOverride] = useState('default');
   const [validationError, setValidationError] = useState('');
+
+  useEffect(() => {
+    if (!prefill) return;
+    setCustomerMessage(prefill.customer_message || '');
+    setCaseId(prefill.case_id || '');
+    setOrderIdHint('');
+    setCustomerId(prefill.customer_id || '');
+    setSubmittedAt(prefill.submitted_at || '2026-12-19');
+    setApprovalOverride(prefill.approvalOverride || 'default');
+    setValidationError('');
+  }, [prefill]);
 
   function applyScenario(scenario) {
     setCustomerMessage(scenario.customer_message);
