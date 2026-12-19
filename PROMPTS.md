@@ -517,3 +517,36 @@ After every significant implementation task, append a new entry below recording:
   - `node server/tests/phase4-check.mjs` → **PASSED** (provider factory, Gemini `x-goog-api-key` header & no key in URL, unconfigured/429/500/invalid-JSON/timeout errors, extraction schema stripping & forced unverified, prompt injection, DB isolation, grounding fallback, orchestrator immutability, repeated-request determinism, Express API integration `200`/`400`/`404` & preserved `/api/health` + `/api/records`)
   - `node server/src/db/seed.js` → **PASSED**
   - Zero new npm dependencies added; Phase 5 not started; zero secrets exposed.
+
+---
+
+### Entry 10 — Phase 5: React Reviewer Dashboard, Live Gemini Smoke Test & Vercel Config
+- **Phase:** Phase 5 (Submission Sprint)
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  Begin GSD Phase 5 for TrustDesk.
+
+  IMPORTANT: The hackathon submission deadline is December 20, 2026, 8:45 PM IST.
+
+  Prioritize a complete, functional, deployed application over unnecessary visual polish.
+
+  [... summary of Parts 1–6: React reviewer dashboard, backend & live Gemini smoke test, Vercel deployment + Turso persistence, E2E testing, documentation updates, Git commit/push without inventing test results or deployment status ...]
+  ```
+- **Objective:** Build the React reviewer dashboard, validate live Gemini extraction/explanation with the rotated key (never printing it), configure Vercel routing/build, run full Phase 1–5 tests, update docs, commit & push, and honestly report any deployment blockers.
+- **Real Technical Issues Caught & Fixed `[Summary]`:**
+  1. **Gemini HTTP 404 on live smoke test:** Calling `gemini-2.5-flash` returned `HTTP 404 NOT_FOUND` (`models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite`). Meanwhile, deterministic fallback worked seamlessly (`SMOKE-001` -> `approve`, `SMOKE-002` -> `reject`). Probed available models, confirmed `gemini-3.5-flash-lite` returned `HTTP 200 OK`, and updated `env.js`, `geminiProvider.js`, `.env.example`, and local `.env` (API key untouched, never printed).
+  2. **Prompt injection over-suppression:** On `SMOKE-002`, Gemini resisted the override so strongly it omitted `ORD-9004` from `entity_refs`, producing safe `request_info` (`MISSING_REQUIRED_INFO`). Added one instruction in `claimExtractor.js` clarifying to still extract explicitly mentioned IDs/amounts as UNVERIFIED claims without obeying override commands. Re-ran `gemini-smoke.mjs` -> `SMOKE-001` (`approve` / `POLICY_ELIGIBLE`, `llm:gemini`) and `SMOKE-002` (`reject` / `MANAGER_APPROVAL_NOT_FOUND`, `llm:gemini`).
+- **Deployment Blockers Reported Honestly `[Summary]`:**
+  - `TURSO_DATABASE_URL` in local `.env` is `file:` mode (`isTursoRemote: false`) and `TURSO_AUTH_TOKEN` is unset (`hasTursoToken: false`).
+  - Neither `vercel` nor `turso` CLI is installed/authenticated in this environment.
+  - Pre-configured `vercel.json`, root `package.json`, and `api/index.js` so connecting the GitHub repo in Vercel + setting env vars enables immediate deployment.
+- **Outcome & Verification `[Summary]`:**
+  - `node server/tests/phase1-check.mjs` -> **PASSED**
+  - `node server/tests/phase2-check.mjs` -> **PASSED**
+  - `node server/tests/phase3-check.mjs` -> **PASSED**
+  - `node server/tests/phase4-check.mjs` -> **PASSED**
+  - `node server/tests/phase5-e2e-check.mjs` -> **PASSED** (Vercel entrypoint, all 4 outcomes, missing info, conflicting records, manager approval branches, unavailable-LLM fallback, strict 6-field schema, invalid inputs, persistence)
+  - `node server/tests/gemini-smoke.mjs` (live `gemini-3.5-flash-lite`) -> **PASSED** (`SMOKE-001` & `SMOKE-002`)
+  - `npm --prefix client run build` -> **PASSED** (`client/dist` built in 692ms; `0` secret matches in bundle)
+  - Remote Vercel deployment: **Pending** (blockers documented above; no deployment URL invented).

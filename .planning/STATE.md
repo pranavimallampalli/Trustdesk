@@ -1,7 +1,7 @@
 # Project State — TrustDesk
 
-**Current Phase:** Phase 4 Complete (Ready for Phase 5: React Reviewer Dashboard)
-**Status:** `phase_4_complete`
+**Current Phase:** Phase 5 Complete Locally — Pending Remote Turso/Vercel Deployment
+**Status:** `phase_5_code_complete_deployment_blocked`
 **Last Updated:** 2026-12-19
 
 ## Confirmed Decisions
@@ -77,6 +77,21 @@
 - `server/tests/phase4-check.mjs` — passed all Gemini provider error modes, schema sanitization, prompt injection, grounding fallback, orchestrator immutability, repeated-request determinism, and HTTP API tests.
 - **Verification results:** `phase1-check.mjs`, `phase2-check.mjs`, `phase3-check.mjs`, `phase4-check.mjs`, and `seed.js` all **PASSED** (zero extra npm dependencies added).
 
+## Phase 5 Artifacts Added & Verified
+
+- **React reviewer dashboard (`client/`):** React 19 + Vite 6 with clean restrained compliance styling (`styles.css`), responsive desktop & mobile layouts, zero heavy UI library deps (`client/dist` built cleanly in 692ms; `0` secrets in bundle).
+  - Tabs: **Evaluate & Review** (form + 9 quick-load demo/paired/injection scenarios + approval register override + exact Problem 2 JSON viewer/copy + verified-vs-unverified evidence panels + clickable record inspector + audit/precedence trace), **Case Queue** (KPI counts + decision filters), **Paired Cases** (side-by-side comparison), and **Reference Records** (policies, transactions, approvals).
+- **Live Gemini smoke test findings:**
+  - Initial test caught **HTTP 404** because `gemini-2.5-flash` is deprecated for new keys (`Please update your code to use models/gemini-3.5-flash-lite`).
+  - Updated default model to `gemini-3.5-flash-lite` in `env.js`, `geminiProvider.js`, `.env.example`, and local `.env` (key untouched, never printed).
+  - Second smoke test found `SMOKE-002` prompt injection caused Gemini to omit `ORD-9004` (safe `request_info` fallback). Clarified extraction prompt in `claimExtractor.js` to still extract explicit mentioned IDs without obeying overrides.
+  - Final live smoke test (`node server/tests/gemini-smoke.mjs`): **PASSED** — `SMOKE-001` → `approve` / `POLICY_ELIGIBLE` (`llm:gemini` extract + explain); `SMOKE-002` → `reject` / `MANAGER_APPROVAL_NOT_FOUND` (`llm:gemini` extract + explain).
+- **Vercel configuration:** Added root `package.json` and `vercel.json` (`outputDirectory: "client/dist"`, `/api/(.*)` -> `/api/index.js`). Verified `api/index.js` imports cleanly.
+- **Verification results:** `phase1-check.mjs`, `phase2-check.mjs`, `phase3-check.mjs`, `phase4-check.mjs`, `phase5-e2e-check.mjs`, `gemini-smoke.mjs`, `client` Vite build, and `client/dist` secret scan all **PASSED**.
+- **Deployment status:** **NOT deployed yet** (real blockers reported honestly):
+  1. `TURSO_DATABASE_URL` is local `file:` mode and `TURSO_AUTH_TOKEN` is unset in `.env`.
+  2. `vercel` and `turso` CLIs are not installed/authenticated in this environment.
+
 ## Next Action
 
-Ready to start **Phase 5** (React reviewer dashboard for case submission, evidence breakdown, paired-case comparison, case history, and record inspector).
+User to provision remote Turso DB (`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`), connect `https://github.com/pranavimallampalli/Trustdesk.git` in Vercel, configure server env vars (no `VITE_` prefix), deploy `main`, and verify live endpoints + persistence.
