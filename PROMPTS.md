@@ -898,3 +898,30 @@ After every significant implementation task, append a new entry below recording:
   - Backend/config immutability (`git diff --stat 53cbe0e -- server/ api/ vercel.json .env.example`) -> **CLEAN**.
   - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
   - **Status:** Committed on `redesign-review` (one focused commit); **not pushed to `main` and not deployed**.
+
+---
+
+### Entry 22 — Evaluate-First Information Architecture & Empty Form Experience (`redesign-review`)
+- **Phase:** Post-Review Information Architecture & Entry Experience
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  Redesign TrustDesk's information architecture and primary entry experience on redesign-review (from 0c8e204):
+  1. Make Evaluate the primary experience: default landing page, strongest sidebar prominence, immediate workspace on load, keep existing editorial visual language.
+  2. Move historical Cases to lower priority: bottom of primary navigation under a subtle History section, retain all search/filters/details/audit functionality.
+  3. Make the new evaluation form genuinely empty: no prefilled customer message, order ID, customer ID, requested amount/action, or date; no auto-loaded sample scenario; no stale text from previous evaluations; optional sample loader requires deliberate reviewer action.
+  4. Improve form experience: customer message as primary input, compact secondary metadata, clear guidance/placeholders, prominent Evaluate Request action, intentional empty dossier state.
+  5. Preserve investigation workflow (Evidence Reconciliation Ledger, original customer statement, deterministic trace, evidence refs, collapsed technical audit).
+  No backend/schema/API/dependency changes, no deploy, no push to main. Build, run 6 backend suites, update PROMPTS.md, commit once.
+  ```
+- **Changes `[Summary]`:**
+  - `client/src/App.jsx`: Set default `activeView` to `'review'` (Evaluate); added `formResetTick` and `handleNewEvaluation` so completed evaluations reset the form to empty while keeping the Decision Dossier + Evidence Reconciliation Ledger visible, and navigating to a fresh evaluation clears stale dossier/form state.
+  - `client/src/components/AppShell.jsx`: Restructured sidebar navigation into `Workspace` (`Evaluate` with `.nav-item--primary` prominence, `Paired Cases`, `Reference Records`) and a visually separated `History` section at the bottom (`Cases`), restoring `VIEW_META.review` (`Evaluate Request`).
+  - `client/src/components/CaseSubmissionForm.jsx`: Removed all prefilled defaults (`customerMessage`, `caseId`, `customerId`, `submittedAt`, and `selectedScenario` all start `''`; `approvalOverride` starts `'default'`); elevated Customer Message as the primary input with guidance; grouped optional metadata into `.composer-meta-box`; moved sample scenarios behind an explicit optional toggle + `"Load Sample"` button that requires deliberate reviewer action; resets cleanly via `resetTick` after submission.
+  - `client/src/styles/editorial.css`: Added `.nav-item--primary`, `.sidebar__divider`, `.sidebar__section-label--history`, `.composer-meta-box`, and `.sample-loader` styles consistent with the navy/ivory/gold palette.
+- **Outcome & Verification `[Summary]`:**
+  - `npm --prefix client run build` -> **PASSED** (`686ms`, 50 modules; CSS `67.85 kB`, JS `305.69 kB`).
+  - Secret scan (`client/src`, `client/dist`) -> **PASSED** (`SECRET_SCAN_CLEAN`).
+  - Backend/config immutability (`git diff --stat 0c8e204 -- server/ api/ vercel.json .env.example`) -> **CLEAN**.
+  - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
+  - **Status:** Committed on `redesign-review` (one focused commit); **not pushed to `main` and not deployed**.

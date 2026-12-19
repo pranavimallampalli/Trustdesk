@@ -115,30 +115,47 @@ export default function CaseSubmissionForm({
   isSubmitting,
   error,
   prefill = null,
+  resetTick = 0,
 }) {
-  const [selectedScenario, setSelectedScenario] = useState(ALL_SCENARIOS[0].id);
-  const [customerMessage, setCustomerMessage] = useState(ALL_SCENARIOS[0].customer_message);
+  const [selectedScenario, setSelectedScenario] = useState('');
+  const [showSampleLoader, setShowSampleLoader] = useState(false);
+  const [customerMessage, setCustomerMessage] = useState('');
   const [caseId, setCaseId] = useState('');
-  const [customerId, setCustomerId] = useState('CUST-1001');
-  const [submittedAt, setSubmittedAt] = useState('2026-12-19');
+  const [customerId, setCustomerId] = useState('');
+  const [submittedAt, setSubmittedAt] = useState('');
   const [approvalOverride, setApprovalOverride] = useState('default');
   const [validationError, setValidationError] = useState('');
+
+  function clearFormFields() {
+    setSelectedScenario('');
+    setCustomerMessage('');
+    setCaseId('');
+    setCustomerId('');
+    setSubmittedAt('');
+    setApprovalOverride('default');
+    setValidationError('');
+  }
+
+  useEffect(() => {
+    if (!resetTick) return;
+    clearFormFields();
+    setShowSampleLoader(false);
+  }, [resetTick]);
 
   useEffect(() => {
     if (!prefill) return;
     setSelectedScenario('');
+    setShowSampleLoader(false);
     setCustomerMessage(prefill.customer_message || '');
     setCaseId(prefill.case_id || '');
     setCustomerId(prefill.customer_id || '');
-    setSubmittedAt(prefill.submitted_at || '2026-12-19');
+    setSubmittedAt(prefill.submitted_at || '');
     setApprovalOverride(prefill.approvalOverride || 'default');
     setValidationError('');
   }, [prefill]);
 
-  function handleScenarioChange(e) {
-    const id = e.target.value;
-    setSelectedScenario(id);
-    const sc = ALL_SCENARIOS.find((item) => item.id === id);
+  function handleLoadSelectedScenario() {
+    const sc = ALL_SCENARIOS.find((item) => item.id === selectedScenario);
     if (!sc) return;
     setCustomerMessage(sc.customer_message);
     setCaseId('');
@@ -168,8 +185,8 @@ export default function CaseSubmissionForm({
 
     const payload = {
       customer_message: trimmedMessage,
-      submitted_at: submittedAt || '2026-12-19',
     };
+    if (submittedAt) payload.submitted_at = submittedAt;
     if (caseId.trim()) payload.case_id = caseId.trim();
     if (customerId.trim()) payload.customer_id = customerId.trim();
     if (approvalOverride === 'unavailable' || approvalOverride === 'available') {
@@ -185,8 +202,8 @@ export default function CaseSubmissionForm({
     <section className="card composer-card" aria-label="Case submission composer">
       <div className="composer-card__head">
         <div>
-          <p className="eyebrow eyebrow--gold">Request Composer</p>
-          <h2>Submit for Evaluation</h2>
+          <p className="eyebrow eyebrow--gold">Primary Workspace</p>
+          <h2>Evaluate Customer Request</h2>
         </div>
         {prefill?.case_id && (
           <span className="mini-tag mini-tag--accent">Draft: {prefill.case_id}</span>
@@ -194,30 +211,10 @@ export default function CaseSubmissionForm({
       </div>
 
       <p className="muted small">
-        Customer text is treated strictly as untrusted input. Final outcomes come solely from the
-        deterministic policy engine.
+        Paste the customer&apos;s exact statement, including any order reference, requested action,
+        amount, or approval claim. All statements remain unverified until checked against
+        authoritative records.
       </p>
-
-      <div className="field">
-        <label htmlFor="scenario-picker">Load Sample Scenario</label>
-        <select
-          id="scenario-picker"
-          value={selectedScenario}
-          onChange={handleScenarioChange}
-          disabled={isSubmitting}
-        >
-          <option value="">Custom request…</option>
-          {SCENARIO_GROUPS.map((group) => (
-            <optgroup key={group.group} label={group.group}>
-              {group.items.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </div>
 
       <form onSubmit={handleSubmit} className="form">
         <div className="field">
@@ -231,13 +228,13 @@ export default function CaseSubmissionForm({
           </div>
           <textarea
             id="customer-message"
-            rows={5}
+            rows={6}
             value={customerMessage}
             onChange={(e) => {
               setCustomerMessage(e.target.value);
-              if (selectedScenario) setSelectedScenario('');
+              if (validationError) setValidationError('');
             }}
-            placeholder="Paste the customer's explanation, claims, and any order or approval reference…"
+            placeholder="Paste the customer's explanation, order reference (e.g. ORD-9001), requested action, amount, and any approval claim…"
             aria-invalid={Boolean(validationError)}
             aria-describedby={validationError ? 'composer-error' : undefined}
             disabled={isSubmitting}
@@ -245,56 +242,59 @@ export default function CaseSubmissionForm({
           />
         </div>
 
-        <div className="composer-grid">
-          <div className="field">
-            <label htmlFor="case-id">Case ID</label>
-            <input
-              id="case-id"
-              type="text"
-              value={caseId}
-              onChange={(e) => setCaseId(e.target.value)}
-              placeholder="Auto-generated"
-              disabled={isSubmitting}
-            />
+        <div className="composer-meta-box">
+          <span className="meta-label">Optional Case Metadata</span>
+          <div className="composer-grid">
+            <div className="field">
+              <label htmlFor="case-id">Case ID</label>
+              <input
+                id="case-id"
+                type="text"
+                value={caseId}
+                onChange={(e) => setCaseId(e.target.value)}
+                placeholder="Auto-generated if blank"
+                disabled={isSubmitting}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="customer-id">Customer ID</label>
+              <input
+                id="customer-id"
+                type="text"
+                value={customerId}
+                onChange={(e) => setCustomerId(e.target.value)}
+                placeholder="Optional (e.g. CUST-1001)"
+                disabled={isSubmitting}
+              />
+            </div>
           </div>
 
-          <div className="field">
-            <label htmlFor="customer-id">Customer ID</label>
-            <input
-              id="customer-id"
-              type="text"
-              value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
-              placeholder="e.g. CUST-1001"
-              disabled={isSubmitting}
-            />
-          </div>
-        </div>
+          <div className="composer-grid">
+            <div className="field">
+              <label htmlFor="submitted-at">Evaluation Date</label>
+              <input
+                id="submitted-at"
+                type="date"
+                value={submittedAt}
+                onChange={(e) => setSubmittedAt(e.target.value)}
+                disabled={isSubmitting}
+              />
+            </div>
 
-        <div className="composer-grid">
-          <div className="field">
-            <label htmlFor="submitted-at">Evaluation Date</label>
-            <input
-              id="submitted-at"
-              type="date"
-              value={submittedAt}
-              onChange={(e) => setSubmittedAt(e.target.value)}
-              disabled={isSubmitting}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="approval-register">Approval Register Mode</label>
-            <select
-              id="approval-register"
-              value={approvalOverride}
-              onChange={(e) => setApprovalOverride(e.target.value)}
-              disabled={isSubmitting}
-            >
-              <option value="default">Default (live register state)</option>
-              <option value="available">Available</option>
-              <option value="unavailable">Simulate Unavailable (demo)</option>
-            </select>
+            <div className="field">
+              <label htmlFor="approval-register">Approval Register Mode</label>
+              <select
+                id="approval-register"
+                value={approvalOverride}
+                onChange={(e) => setApprovalOverride(e.target.value)}
+                disabled={isSubmitting}
+              >
+                <option value="default">Default (live register state)</option>
+                <option value="available">Available</option>
+                <option value="unavailable">Simulate Unavailable (demo)</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -312,18 +312,60 @@ export default function CaseSubmissionForm({
           <button
             type="button"
             className="btn btn--ghost"
-            onClick={() => {
-              setSelectedScenario('');
-              setCustomerMessage('');
-              setCaseId('');
-              setValidationError('');
-            }}
+            onClick={clearFormFields}
             disabled={isSubmitting}
           >
             Clear
           </button>
         </div>
       </form>
+
+      {/* Optional Demo / Scenario Loader — strictly separate & never auto-loaded */}
+      <div className="sample-loader">
+        <button
+          type="button"
+          className="sample-loader__toggle"
+          aria-expanded={showSampleLoader}
+          aria-controls="sample-scenario-panel"
+          onClick={() => setShowSampleLoader((open) => !open)}
+          disabled={isSubmitting}
+        >
+          <span>{showSampleLoader ? 'Hide sample scenarios' : 'Optional: Load a sample scenario…'}</span>
+        </button>
+
+        {showSampleLoader && (
+          <div id="sample-scenario-panel" className="sample-loader__panel">
+            <label htmlFor="scenario-picker" className="sr-only">
+              Choose sample scenario
+            </label>
+            <select
+              id="scenario-picker"
+              value={selectedScenario}
+              onChange={(e) => setSelectedScenario(e.target.value)}
+              disabled={isSubmitting}
+            >
+              <option value="">Choose a sample scenario…</option>
+              {SCENARIO_GROUPS.map((group) => (
+                <optgroup key={group.group} label={group.group}>
+                  {group.items.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              disabled={isSubmitting || !selectedScenario}
+              onClick={handleLoadSelectedScenario}
+            >
+              Load Sample
+            </button>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

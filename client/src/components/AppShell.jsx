@@ -10,17 +10,24 @@ import {
   RefreshIcon,
 } from './Icons.jsx';
 
-const NAV_ITEMS = [
-  { id: 'cases', label: 'Cases', icon: QueueIcon },
-  { id: 'review', label: 'Evaluate Workbench', icon: EvaluateIcon },
+const PRIMARY_NAV_ITEMS = [
+  { id: 'review', label: 'Evaluate', icon: EvaluateIcon, primary: true },
   { id: 'pairs', label: 'Paired Cases', icon: PairsIcon },
   { id: 'records', label: 'Reference Records', icon: RecordsIcon },
 ];
 
+const HISTORY_NAV_ITEMS = [
+  { id: 'cases', label: 'Cases', icon: QueueIcon },
+];
+
 const VIEW_META = {
+  review: {
+    title: 'Evaluate Request',
+    subtitle: 'Submit a customer statement for deterministic, evidence-backed review.',
+  },
   cases: {
     title: 'Cases',
-    subtitle: 'Search, filter, and inspect evaluated customer requests.',
+    subtitle: 'Search, filter, and inspect historical customer evaluations.',
   },
   pairs: {
     title: 'Paired Cases',
@@ -75,8 +82,39 @@ export default function AppShell({
     setMobileNavOpen(false);
   }
 
-  const meta = VIEW_META[activeView] || VIEW_META.cases;
+  const meta = VIEW_META[activeView] || VIEW_META.review;
   const isHealthy = health?.status === 'ok';
+
+  function renderNavButton(item) {
+    const Icon = item.icon;
+    const active = activeView === item.id;
+    const badgeCount =
+      item.id === 'cases'
+        ? counts.cases
+        : item.id === 'pairs'
+        ? counts.pairs
+        : item.id === 'records'
+        ? counts.policies
+        : null;
+
+    return (
+      <button
+        key={item.id}
+        type="button"
+        className={`nav-item ${item.primary ? 'nav-item--primary' : ''} ${
+          active ? 'is-active' : ''
+        }`}
+        aria-current={active ? 'page' : undefined}
+        onClick={() => handleSelect(item.id)}
+      >
+        <Icon className="nav-item__icon" />
+        <span className="nav-item__label">{item.label}</span>
+        {typeof badgeCount === 'number' && (
+          <span className="nav-item__count">{badgeCount}</span>
+        )}
+      </button>
+    );
+  }
 
   return (
     <div className="shell">
@@ -119,34 +157,13 @@ export default function AppShell({
 
         <nav className="sidebar__nav">
           <span className="sidebar__section-label">Workspace</span>
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeView === item.id;
-            const badgeCount =
-              item.id === 'cases'
-                ? counts.cases
-                : item.id === 'pairs'
-                ? counts.pairs
-                : item.id === 'records'
-                ? counts.policies
-                : null;
+          {PRIMARY_NAV_ITEMS.map(renderNavButton)}
 
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`nav-item ${active ? 'is-active' : ''}`}
-                aria-current={active ? 'page' : undefined}
-                onClick={() => handleSelect(item.id)}
-              >
-                <Icon className="nav-item__icon" />
-                <span className="nav-item__label">{item.label}</span>
-                {typeof badgeCount === 'number' && (
-                  <span className="nav-item__count">{badgeCount}</span>
-                )}
-              </button>
-            );
-          })}
+          <div className="sidebar__divider" aria-hidden="true" />
+          <span className="sidebar__section-label sidebar__section-label--history">
+            History
+          </span>
+          {HISTORY_NAV_ITEMS.map(renderNavButton)}
         </nav>
 
         <div className="sidebar__footer">

@@ -485,6 +485,110 @@
   box-shadow: 0 0 0 3px rgba(176, 138, 66, 0.22);
 }
 
+/* Primary Evaluate Navigation Prominence & History Section Separation */
+.nav-item--primary {
+  background: rgba(207, 169, 95, 0.11);
+  border-color: rgba(207, 169, 95, 0.24);
+  color: #faf7f0;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.nav-item--primary .nav-item__icon {
+  color: var(--gold-bright);
+  opacity: 1;
+}
+
+.nav-item--primary:hover {
+  background: rgba(207, 169, 95, 0.18);
+  border-color: rgba(207, 169, 95, 0.42);
+}
+
+.nav-item--primary.is-active {
+  background: linear-gradient(135deg, var(--navy-850) 0%, rgba(176, 138, 66, 0.22) 100%);
+  border-color: rgba(207, 169, 95, 0.55);
+  color: #ffffff;
+}
+
+.sidebar__divider {
+  height: 1px;
+  background: var(--navy-border);
+  margin: 14px 8px 12px;
+}
+
+.sidebar__section-label--history {
+  padding-top: 2px;
+}
+
+/* Compact Secondary Metadata & Optional Sample Loader in Composer */
+.composer-meta-box {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.composer-meta-box .meta-label {
+  margin-bottom: 0;
+}
+
+.composer-meta-box .field label {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.composer-meta-box .field input,
+.composer-meta-box .field select {
+  padding: 7px 10px;
+  font-size: 12.5px;
+}
+
+.sample-loader {
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sample-loader__toggle {
+  align-self: flex-start;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sample-loader__toggle:hover:not(:disabled) {
+  color: var(--navy-900);
+}
+
+.sample-loader__panel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sample-loader__panel select {
+  flex: 1;
+  min-width: 180px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: 12.5px;
+  color: var(--ink-primary);
+  background: #ffffff;
+}
+
 /* Official Decision Dossier Card */
 .dossier-card {
   background: var(--bg-paper);

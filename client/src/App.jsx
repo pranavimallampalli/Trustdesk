@@ -15,7 +15,7 @@ import PairedCasesView from './components/PairedCasesView.jsx';
 import ReferenceRecordsView from './components/ReferenceRecordsView.jsx';
 
 export default function App() {
-  const [activeView, setActiveView] = useState('cases');
+  const [activeView, setActiveView] = useState('review');
   const [health, setHealth] = useState(null);
   const [records, setRecords] = useState(null);
   const [cases, setCases] = useState([]);
@@ -33,6 +33,7 @@ export default function App() {
   const [evidenceSelectTick, setEvidenceSelectTick] = useState(0);
   const [currentCustomerMessage, setCurrentCustomerMessage] = useState('');
   const [draftPrefill, setDraftPrefill] = useState(null);
+  const [formResetTick, setFormResetTick] = useState(0);
   const [statusMessage, setStatusMessage] = useState('');
   const dossierRef = useRef(null);
 
@@ -92,6 +93,8 @@ export default function App() {
       setCurrentAudit({ ...data.audit, created_at: data.audit?.created_at || localTimestamp });
       setCurrentCustomerMessage(payload.customer_message || '');
       setSelectedEvidenceId(data.result.evidence_ids?.[0] || null);
+      setDraftPrefill(null);
+      setFormResetTick((n) => n + 1);
       setStatusMessage(
         `Evaluation complete for ${data.result.case_id}: ${data.result.decision} (${data.result.reason_code}).`
       );
@@ -122,6 +125,17 @@ export default function App() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function handleNewEvaluation() {
+    setSubmitError('');
+    setCurrentResult(null);
+    setCurrentAudit(null);
+    setCurrentCustomerMessage('');
+    setSelectedEvidenceId(null);
+    setDraftPrefill(null);
+    setFormResetTick((n) => n + 1);
+    setActiveView('review');
   }
 
   function handleFilterQueue(filterKey) {
@@ -227,11 +241,11 @@ export default function App() {
       onRefresh={refreshOverview}
       isRefreshing={isRefreshing}
       headerActions={
-        activeView !== 'review' ? (
+        activeView !== 'review' || currentResult ? (
           <button
             type="button"
             className="btn btn--primary btn--sm"
-            onClick={() => setActiveView('review')}
+            onClick={handleNewEvaluation}
           >
             New Evaluation
           </button>
@@ -242,7 +256,7 @@ export default function App() {
         {statusMessage}
       </div>
 
-      {loadError && activeView !== 'cases' && (
+      {loadError && (
         <div className="alert alert--error" role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <span>{loadError}</span>
           <button type="button" className="btn btn--ghost btn--sm" onClick={refreshOverview}>
@@ -260,6 +274,7 @@ export default function App() {
               isSubmitting={isSubmitting}
               error={submitError}
               prefill={draftPrefill}
+              resetTick={formResetTick}
             />
           </div>
 
@@ -327,9 +342,9 @@ export default function App() {
                   <h2>Ready to evaluate a customer request</h2>
                 </div>
                 <p className="muted small">
-                  Pick a scenario or paste a customer message on the left, then click{' '}
-                  <strong>Evaluate Request</strong> to inspect the deterministic verdict, precedence
-                  trace, and source evidence cards here.
+                  Enter a customer message on the left and click{' '}
+                  <strong>Evaluate Request</strong> to inspect the deterministic verdict,
+                  Evidence Reconciliation Ledger, and authoritative records here.
                 </p>
                 <ol className="flow-steps">
                   <li>
