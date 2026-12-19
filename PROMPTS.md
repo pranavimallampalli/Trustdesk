@@ -719,3 +719,30 @@ After every significant implementation task, append a new entry below recording:
   - `npm --prefix client run build` -> **PASSED** (720ms; 46 modules; zero warnings; `0` secret matches in `client/dist`).
   - All backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
   - Zero server/env/API contract changes; not pushed or deployed.
+
+---
+
+### Entry 16 — Frontend Redesign Stage 4: Interaction Polish, Responsive & Accessibility
+- **Phase:** Frontend Redesign — Stage 4
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  Proceed with Stage 4 only: interaction polish, responsive refinement, and accessibility.
+  - Motion: 150-200ms transitions, KPI/badge entrance, view-switch transition, drawer/backdrop fades, scroll-to-inspector feedback, button loading/success/disabled states, prefers-reduced-motion.
+  - Responsive: overflow hardening, split-pane stacking, stepper scroll container, mobile topbar & drawer.
+  - Accessibility: focus management & return focus on drawers, body scroll lock, ARIA labels/roles, form error associations, live announcements.
+  Do not add deps, modify server code/env vars, push, or deploy.
+  Update PROMPTS.md, run build, secret scan, and Phase 1-6 suites, commit Stage 4 separately, and stop.
+  ```
+- **Changes `[Summary]`:**
+  - Added `client/src/styles/motion.css`: 150–200ms view-switch (`td-view-enter`), KPI/badge settle, backdrop fade, record highlight pulse, inline button spinner, copied-success styling, overflow hardening (`min-width: 0`, `overflow-wrap: anywhere`), scrollable `.stepper-wrap` preventing clipped connectors, and mobile/narrow breakpoint refinements (`<= 640px`, `<= 420px`).
+  - Updated `AppShell.jsx` and `CaseQueueView.jsx`: focus moves into drawer on open, returns to trigger element on close (`Esc`, close button, or backdrop), body scroll locked while drawers are open, `aria-labelledby` wired on case detail dialog.
+  - Updated `CaseSubmissionForm.jsx`: inline spinner during evaluation, `aria-invalid` and `aria-describedby` linked to `#composer-error`.
+  - Updated `DecisionReview.jsx`: `.btn--copied` confirmation state with `aria-live="polite"`.
+  - Updated `EvidenceInspector.jsx` & `App.jsx`: smooth reduced-motion-aware scroll-to-dossier on narrow screens after evaluation, scroll-and-highlight ring when clicking `evidence_ids` pills, `key={activeView}` view transitions, and `sr-only` live-region announcements.
+  - Updated `PrecedenceStepper.jsx` (wrapped in `.stepper-wrap`) and `main.jsx` (imported `motion.css`).
+- **Outcome & Verification `[Summary]`:**
+  - `npm --prefix client run build` -> **PASSED** (677ms; 47 modules; zero warnings; `0` secret matches in `client/dist`).
+  - All backend regression suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
+  - Note: Automated build/CSS audit passed; visual viewport verification should be performed after Stage 5 deployment (or with Chrome remote debugging enabled).
+  - Zero server/env/dependency changes; not pushed or deployed.

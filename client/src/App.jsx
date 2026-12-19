@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   evaluateCase,
   fetchCaseDetail,
@@ -31,7 +31,15 @@ export default function App() {
   const [currentResult, setCurrentResult] = useState(null);
   const [currentAudit, setCurrentAudit] = useState(null);
   const [selectedEvidenceId, setSelectedEvidenceId] = useState(null);
+  const [evidenceSelectTick, setEvidenceSelectTick] = useState(0);
   const [draftPrefill, setDraftPrefill] = useState(null);
+  const [statusMessage, setStatusMessage] = useState('');
+  const dossierRef = useRef(null);
+
+  function handleSelectEvidence(id) {
+    setSelectedEvidenceId(id);
+    setEvidenceSelectTick((n) => n + 1);
+  }
 
   async function refreshOverview() {
     setIsRefreshing(true);
@@ -82,7 +90,19 @@ export default function App() {
       setCurrentResult(data.result);
       setCurrentAudit(data.audit);
       setSelectedEvidenceId(data.result.evidence_ids?.[0] || null);
+      setStatusMessage(
+        `Evaluation complete for ${data.result.case_id}: ${data.result.decision} (${data.result.reason_code}).`
+      );
       setActiveView('review');
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      requestAnimationFrame(() => {
+        if (window.innerWidth < 1120 && dossierRef.current) {
+          dossierRef.current.scrollIntoView({
+            behavior: reduced ? 'auto' : 'smooth',
+            block: 'start',
+          });
+        }
+      });
       const c = await fetchCases();
       setCases(c.cases || []);
     } catch (err) {
@@ -198,6 +218,10 @@ export default function App() {
         ) : null
       }
     >
+      <div className="sr-only" role="status" aria-live="polite">
+        {statusMessage}
+      </div>
+
       {loadError && activeView !== 'overview' && (
         <div className="alert alert--error" role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <span>{loadError}</span>
@@ -207,6 +231,7 @@ export default function App() {
         </div>
       )}
 
+      <div key={activeView} className="view-stage">
       {activeView === 'overview' && (
         <OverviewDashboard
           cases={cases}
@@ -233,7 +258,7 @@ export default function App() {
             />
           </div>
 
-          <div className="workbench__dossier">
+          <div ref={dossierRef} className="workbench__dossier">
             {isSubmitting ? (
               <div className="stack" aria-busy="true" aria-label="Running deterministic evaluation">
                 <section className="card">
@@ -277,14 +302,15 @@ export default function App() {
                 <DecisionReview
                   result={currentResult}
                   selectedEvidenceId={selectedEvidenceId}
-                  onSelectEvidence={(id) => setSelectedEvidenceId(id)}
+                  onSelectEvidence={handleSelectEvidence}
                 />
                 <EvidenceInspector
                   audit={currentAudit}
                   result={currentResult}
                   records={records}
                   selectedEvidenceId={selectedEvidenceId}
-                  onSelectEvidence={(id) => setSelectedEvidenceId(id)}
+                  evidenceSelectTick={evidenceSelectTick}
+                  onSelectEvidence={handleSelectEvidence}
                 />
               </>
             ) : (
@@ -354,6 +380,7 @@ export default function App() {
           onRetry={refreshOverview}
         />
       )}
+      </div>
     </AppShell>
   );
 }

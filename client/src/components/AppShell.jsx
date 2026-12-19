@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BrandMark,
   CloseIcon,
@@ -53,16 +53,32 @@ export default function AppShell({
   children,
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const menuBtnRef = useRef(null);
+  const closeBtnRef = useRef(null);
 
   useEffect(() => {
+    if (!mobileNavOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeBtnRef.current?.focus();
+
     function handleKeyDown(e) {
-      if (e.key === 'Escape' && mobileNavOpen) {
+      if (e.key === 'Escape') {
         setMobileNavOpen(false);
+        menuBtnRef.current?.focus();
       }
     }
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [mobileNavOpen]);
+
+  function closeMobileNav() {
+    setMobileNavOpen(false);
+    menuBtnRef.current?.focus();
+  }
 
   function handleSelect(viewId) {
     onNavigate(viewId);
@@ -83,7 +99,7 @@ export default function AppShell({
         <div
           className="sidebar-backdrop"
           aria-hidden="true"
-          onClick={() => setMobileNavOpen(false)}
+          onClick={closeMobileNav}
         />
       )}
 
@@ -101,10 +117,11 @@ export default function AppShell({
             </div>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             className="icon-btn sidebar__close"
             aria-label="Close navigation menu"
-            onClick={() => setMobileNavOpen(false)}
+            onClick={closeMobileNav}
           >
             <CloseIcon />
           </button>
@@ -176,6 +193,7 @@ export default function AppShell({
         <header className="shell-topbar">
           <div className="shell-topbar__left">
             <button
+              ref={menuBtnRef}
               type="button"
               className="icon-btn shell-topbar__menu"
               aria-label="Open navigation menu"
@@ -201,7 +219,7 @@ export default function AppShell({
                 aria-label="Refresh workspace data"
               >
                 <RefreshIcon className={isRefreshing ? 'spin' : ''} width={15} height={15} />
-                <span>Refresh</span>
+                <span className="btn-label-desktop">Refresh</span>
               </button>
             )}
           </div>

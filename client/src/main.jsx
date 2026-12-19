@@ -6,6 +6,7 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/workbench.css';
 import './styles/views.css';
+import './styles/motion.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

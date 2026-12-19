@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import PrecedenceStepper from './PrecedenceStepper.jsx';
 import StructuredRecordCard from './StructuredRecordCard.jsx';
 
@@ -18,8 +18,24 @@ export default function EvidenceInspector({
   result,
   records,
   selectedEvidenceId,
+  evidenceSelectTick = 0,
   onSelectEvidence,
 }) {
+  const inspectorRef = useRef(null);
+  const [isHighlighted, setIsHighlighted] = useState(false);
+
+  useEffect(() => {
+    if (!evidenceSelectTick || !inspectorRef.current) return undefined;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    inspectorRef.current.scrollIntoView({
+      behavior: reduced ? 'auto' : 'smooth',
+      block: 'nearest',
+    });
+    setIsHighlighted(true);
+    const t = setTimeout(() => setIsHighlighted(false), 700);
+    return () => clearTimeout(t);
+  }, [evidenceSelectTick]);
+
   if (!audit || !result) return null;
 
   const verifiedFacts = audit.verified_facts || [];
@@ -136,7 +152,10 @@ export default function EvidenceInspector({
 
       {/* Structured Policy / Transaction / Approval Evidence Card */}
       {inspectedRecord && (
-        <div className="card">
+        <div
+          ref={inspectorRef}
+          className={`card record-inspector-card ${isHighlighted ? 'is-highlighted' : ''}`}
+        >
           <div className="card__header">
             <div>
               <h2>Evidence Record Inspector</h2>

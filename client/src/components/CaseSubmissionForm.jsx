@@ -247,6 +247,8 @@ export default function CaseSubmissionForm({
               if (selectedScenario) setSelectedScenario('');
             }}
             placeholder="Paste the customer's explanation, claims, and any order or approval reference…"
+            aria-invalid={Boolean(validationError)}
+            aria-describedby={validationError ? 'composer-error' : undefined}
             disabled={isSubmitting}
             required
           />
@@ -316,14 +318,15 @@ export default function CaseSubmissionForm({
         </div>
 
         {(validationError || error) && (
-          <div className="alert alert--error" role="alert">
+          <div id="composer-error" className="alert alert--error" role="alert">
             {validationError || error}
           </div>
         )}
 
         <div className="form__actions">
           <button type="submit" className="btn btn--primary btn--grow" disabled={isSubmitting}>
-            {isSubmitting ? 'Evaluating…' : 'Evaluate Request'}
+            {isSubmitting && <span className="btn-spinner" aria-hidden="true" />}
+            <span>{isSubmitting ? 'Evaluating…' : 'Evaluate Request'}</span>
           </button>
           <button
             type="button"

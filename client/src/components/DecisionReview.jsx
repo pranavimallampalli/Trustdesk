@@ -105,7 +105,12 @@ export default function DecisionReview({
         >
           {showJson ? 'Hide 6-Field Contract JSON' : 'View 6-Field Contract JSON'}
         </button>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={handleCopyJson}>
+        <button
+          type="button"
+          className={`btn btn--ghost btn--sm ${copied ? 'btn--copied' : ''}`}
+          aria-live="polite"
+          onClick={handleCopyJson}
+        >
           {copied ? 'Copied JSON ✓' : 'Copy JSON'}
         </button>
       </div>

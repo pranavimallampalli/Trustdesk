@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import DecisionBadge from './DecisionBadge.jsx';
 import { CloseIcon, SearchIcon } from './Icons.jsx';
 import { fetchCaseDetail } from '../api.js';
@@ -31,18 +31,37 @@ export default function CaseQueueView({
   const [drawerDetail, setDrawerDetail] = useState(null);
   const [drawerLoading, setDrawerLoading] = useState(false);
   const [drawerError, setDrawerError] = useState('');
+  const drawerTriggerRef = useRef(null);
+  const drawerCloseRef = useRef(null);
+
+  function closeDrawer() {
+    setSelectedCaseId(null);
+    const trigger = drawerTriggerRef.current;
+    if (trigger && typeof trigger.focus === 'function') {
+      requestAnimationFrame(() => trigger.focus());
+    }
+  }
 
   useEffect(() => {
+    if (!selectedCaseId) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    drawerCloseRef.current?.focus();
+
     function onKeyDown(e) {
-      if (e.key === 'Escape' && selectedCaseId) {
-        setSelectedCaseId(null);
+      if (e.key === 'Escape') {
+        closeDrawer();
       }
     }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [selectedCaseId]);
 
-  async function openDrawer(caseId) {
+  async function openDrawer(caseId, triggerEl = null) {
+    if (triggerEl) drawerTriggerRef.current = triggerEl;
     setSelectedCaseId(caseId);
     setDrawerLoading(true);
     setDrawerError('');
@@ -214,7 +233,7 @@ export default function CaseQueueView({
                   role="listitem"
                   className={`queue-row ${isSelected ? 'is-selected' : ''}`}
                   aria-expanded={isSelected}
-                  onClick={() => openDrawer(c.case_id)}
+                  onClick={(e) => openDrawer(c.case_id, e.currentTarget)}
                 >
                   <div className="queue-row__head">
                     <div className="queue-row__ids">
@@ -257,24 +276,25 @@ export default function CaseQueueView({
           <div
             className="drawer-backdrop"
             aria-hidden="true"
-            onClick={() => setSelectedCaseId(null)}
+            onClick={closeDrawer}
           />
           <aside
             className="drawer"
             role="dialog"
             aria-modal="true"
-            aria-label={`Case details for ${selectedCaseId}`}
+            aria-labelledby="case-drawer-title"
           >
             <div className="drawer__head">
               <div>
                 <p className="eyebrow">Case Record</p>
-                <h2 className="mono">{selectedCaseId}</h2>
+                <h2 id="case-drawer-title" className="mono">{selectedCaseId}</h2>
               </div>
               <button
+                ref={drawerCloseRef}
                 type="button"
                 className="icon-btn"
                 aria-label="Close case details"
-                onClick={() => setSelectedCaseId(null)}
+                onClick={closeDrawer}
               >
                 <CloseIcon />
               </button>

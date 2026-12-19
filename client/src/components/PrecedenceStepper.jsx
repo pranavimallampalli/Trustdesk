@@ -98,27 +98,29 @@ export default function PrecedenceStepper({ ruleTrace = [], decision }) {
         <span className="muted small">Evaluated left → right · stops at first decisive gate</span>
       </div>
 
-      <ol className="stepper">
-        {STAGES.map((stage, idx) => {
-          const { status, detail } = resolveStageState(stage, ruleTrace);
-          const isDecisive = status === 'decided' || status === 'decided-approve' || status === 'fail' || status === 'warn';
-          return (
-            <li
-              key={stage.id}
-              className={`stepper__item stepper__item--${status} ${
-                isDecisive && decision ? `stepper__item--tone-${decision}` : ''
-              }`}
-              aria-label={`${stage.label}: ${detail}`}
-            >
-              <div className="stepper__node">
-                <span className="stepper__num">{idx + 1}</span>
-              </div>
-              <span className="stepper__label">{stage.label}</span>
-              <span className="stepper__detail">{detail}</span>
-            </li>
-          );
-        })}
-      </ol>
+      <div className="stepper-wrap">
+        <ol className="stepper">
+          {STAGES.map((stage, idx) => {
+            const { status, detail } = resolveStageState(stage, ruleTrace);
+            const isDecisive = status === 'decided' || status === 'decided-approve' || status === 'fail' || status === 'warn';
+            return (
+              <li
+                key={stage.id}
+                className={`stepper__item stepper__item--${status} ${
+                  isDecisive && decision ? `stepper__item--tone-${decision}` : ''
+                }`}
+                aria-label={`${stage.label}: ${detail}`}
+              >
+                <div className="stepper__node">
+                  <span className="stepper__num">{idx + 1}</span>
+                </div>
+                <span className="stepper__label">{stage.label}</span>
+                <span className="stepper__detail">{detail}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </div>
   );
 }
