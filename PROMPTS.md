@@ -315,3 +315,34 @@ After every significant implementation task, append a new entry below recording:
   - `node server/src/db/seed.js` → **PASSED**
   - `.env`, `.env.local`, `.env.production`, `data/local/trustdesk.db`, and `server/node_modules/` confirmed ignored.
   - Phase 2 implementation commit and `PROMPTS.md` documentation commit created separately without amending Phase 1 (`0c4ab17`) and pushed to `origin/main` (exact hashes reported in the closeout summary).
+
+---
+
+### Entry 7 — Post-Rotation Security Verification
+- **Phase:** Security Audit (Pre-Phase 3)
+- **Date:** 2026-12-19
+- **Prompt `[Verbatim]`:**
+  ```text
+  Perform a security verification after Gemini API key rotation.
+
+  1. Verify server/.env exists and contains GEMINI_API_KEY.
+  2. Never print, display, log, or expose the key value.
+  3. Verify .env.example contains only the placeholder.
+  4. Verify .env remains ignored by Git.
+  5. Verify no credentials appear in tracked files or Git history.
+  6. Run git status and confirm no secret files are staged.
+  7. Do not modify or commit any API key.
+  8. Update PROMPTS.md with a factual, redacted entry documenting the security audit and key rotation. Do not include either key.
+
+  Report pass/fail results without revealing secrets.
+  Do not start Phase 3 yet.
+  ```
+- **Objective:** Confirm post-rotation secret hygiene without printing, modifying, or committing any API key, and without starting Phase 3.
+- **Verification Results `[Summary]`:**
+  - `server/.env`: **Not found** (`server/.env` does not exist). Root `.env`: **Exists** and contains a non-placeholder `GEMINI_API_KEY` (value redacted; `server/src/config/env.js` loads root `.env` first and falls back to `server/.env`).
+  - `.env.example`: **PASS** — contains only placeholder `your_gemini_api_key_here`.
+  - Git ignore rules: **PASS** — `.env`, `server/.env`, and `.env.local` all match `.gitignore`.
+  - Tracked files scan: **PASS** — `0` secret matches (values never printed).
+  - Git history scan: **PASS** — `0` secret matches across `git log -p`.
+  - `git status`: **PASS** — clean working tree prior to updating `PROMPTS.md`; no secret files staged or committed.
+  - Note: Previous and rotated API key values were never printed, logged, or added to `PROMPTS.md` or Git.
