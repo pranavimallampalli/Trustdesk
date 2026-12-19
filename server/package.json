@@ -3,5 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "TrustDesk deterministic policy evaluation backend (Phase 1 contract & fixtures)"
+  "description": "TrustDesk deterministic policy evaluation backend",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "seed": "node src/db/seed.js",
+    "test:phase1": "node tests/phase1-check.mjs",
+    "test:phase2": "node tests/phase2-check.mjs"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
 }

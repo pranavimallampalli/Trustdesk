@@ -1,7 +1,7 @@
 # Project State — TrustDesk
 
-**Current Phase:** Phase 1 Complete (Ready for Phase 2: Turso/libSQL Validation & Skeleton)
-**Status:** `phase_1_complete_awaiting_review`
+**Current Phase:** Phase 2 Complete (Ready for Phase 3: Fact Verification & Deterministic Decision Engine)
+**Status:** `phase_2_complete`
 **Last Updated:** 2026-12-19
 
 ## Confirmed Decisions
@@ -42,8 +42,21 @@
 
 ## Git Status Note
 
-No remote is configured, and nothing has been committed or pushed. Staged files were checked for secrets and personal information before presenting `git status` and the staged file list.
+- Phase 1 committed and pushed to `https://github.com/pranavimallampalli/Trustdesk.git` (`main` at `0c4ab17`, rebased cleanly onto remote `33b5767` preserving `README.md`).
+- Phase 2 files are complete locally and verified; not yet committed/pushed.
+
+## Phase 2 Artifacts Added & Verified
+
+- **Turso/libSQL + Vercel compatibility spike (passed):** Installed minimal deps (`express`, `cors`, `@libsql/client`, `dotenv`; 0 vulnerabilities, zero native C++ addons). Verified `@libsql/client` (`:memory:` and local `file:./data/local/trustdesk.db`) plus `@libsql/client/web` export and Vercel serverless entrypoint `api/index.js`.
+- `server/src/config/env.js` — safe `.env` loading with defaults.
+- `server/src/db/client.js` — `@libsql/client` wrapper supporting `:memory:`, local `file:`, and remote `libsql://` URLs.
+- `server/src/db/schema.js` — idempotent SQL schema for `policies`, `customers`, `transactions`, `approvals`, `register_status`, `cases`, `evaluations`.
+- `server/src/db/seedLoader.js` + `server/src/db/seed.js` — generic document-driven fixture loader (never seeds `expected_outcomes.json`).
+- `server/src/repositories/` — `async` `policyRepository.js`, `transactionRepository.js`, `approvalRepository.js`, `caseRepository.js` (zero `LIMIT 1` on authoritative lookups; explicit `available` vs `unavailable` register status).
+- `server/src/services/recordRetriever.js` — Stage 2 deterministic retriever combining policies, transactions, approvals, and register health.
+- `server/src/app.js` + `server/src/index.js` + `api/index.js` — Express app factory with `/api/health` and `/api/records` reusable across local Node and Vercel serverless.
+- `server/tests/phase2-check.mjs` — passed all DB, idempotency, conflict-preservation, register-availability, and HTTP endpoint assertions.
 
 ## Next Action
 
-Review the Git status, staged file list, and secret-hygiene check. Once confirmed, we can commit Phase 1 locally (if desired) and proceed to **Phase 2** (starting with the Turso/libSQL + Vercel compatibility validation).
+Proceed immediately to **Phase 3**: build and unit-test `factVerifier.js`, `decisionEngine.js` (generic document-driven rules + all 4 manager-approval branches + strict precedence), and deterministic template `reviewer_explanation` fallback.
