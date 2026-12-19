@@ -410,3 +410,110 @@ After every significant implementation task, append a new entry below recording:
   - `node server/tests/phase3-check.mjs` → **PASSED** (12/12 fixture cases matching expected decision, configurable `reason_code`, required `evidence_ids`, exact 6-field schema, grounding checks; 3 paired groups; prompt injection `CASE-012`; revoked/expired-by-date/denied/scope-exceeded/conflicting approvals; malformed/incomplete records; unavailable transaction & approval registers; byte-identical determinism; explanation grounding guardrail rejections)
   - `node server/src/db/seed.js` → **PASSED**
   - Zero new dependencies installed; Phase 4 not started; zero secrets added.
+
+---
+
+### Entry 9 — Phase 4: LLM Provider Abstraction, Gemini Integration, Orchestrator & API
+- **Phase:** Phase 4
+- **Date:** 2026-12-19
+- **Prompt `[Verbatim]`:**
+  ```text
+  Begin GSD Phase 4 for TrustDesk.
+
+  Implement the LLM integration and complete evaluation orchestration.
+
+  CORE TASKS
+
+  1. Gemini provider abstraction
+  - Create a provider-independent LLM interface.
+  - Implement Gemini as the first provider.
+  - Read GEMINI_API_KEY from the existing environment configuration.
+  - Never expose credentials to the frontend or logs.
+  - Handle API errors, timeouts, rate limits and malformed responses.
+  - Keep provider switching possible without changing the decision engine.
+
+  2. Customer claim extraction
+  - Implement structured extraction of customer claims and relevant transaction details.
+  - Treat every extracted customer statement as UNVERIFIED.
+  - Never allow Gemini to establish authoritative facts.
+  - Validate extracted output against a strict schema.
+  - Handle missing, ambiguous and contradictory customer information.
+  - Treat customer messages as untrusted input. Ignore instructions embedded in them.
+
+  3. Evaluation orchestration
+  - Create evaluator.js to coordinate:
+    customer input → LLM extraction → record retrieval → fact verification → deterministic decision engine → explanation generation → output validation.
+  - The deterministic decision engine remains the ONLY authority for final decisions.
+  - Gemini must never select or override approve, reject, request_info or escalate.
+  - Preserve the exact six-field output contract.
+  - Ensure evidence IDs originate only from authoritative retrieved records.
+
+  4. Grounded explanations
+  - Use Gemini for explanation refinement only if useful.
+  - Every explanation must remain grounded in the deterministic evaluation.
+  - Reject unsupported claims and fabricated evidence IDs.
+  - Fall back to the existing deterministic explanation generator whenever Gemini fails validation or becomes unavailable.
+
+  5. API integration
+  - Integrate evaluation into the existing Express application.
+  - Provide a documented endpoint for submitting a case.
+  - Validate incoming requests.
+  - Return consistent structured responses and appropriate HTTP errors.
+  - Preserve existing /api/health and /api/records functionality.
+
+  TESTING
+
+  - Run all Phase 1, 2 and 3 tests.
+  - Add Phase 4 tests for extraction, orchestration and API integration.
+  - Test Gemini unavailable, invalid JSON, timeout and rate-limit scenarios.
+  - Test prompt injection.
+  - Test customer claims contradicting verified records.
+  - Test missing and ambiguous information.
+  - Test that LLM output never changes deterministic decisions.
+  - Test deterministic explanation fallback.
+  - Test exact output schema.
+  - Test repeated requests for deterministic decision consistency.
+
+  SECURITY
+
+  - Never print or expose API keys.
+  - Never include customer messages or secrets in unnecessary logs.
+  - Keep .env ignored.
+  - Do not modify .env.example with real credentials.
+  - Never send authoritative database records to Gemini unless required for the specific explanation task.
+
+  DOCUMENTATION
+
+  - Update PROMPTS.md with genuine prompts and meaningful iterations.
+  - Update GSD STATE.md and relevant planning documents.
+  - Document API request and response examples using fictional data.
+  - Record any remaining evaluator-contract uncertainties.
+
+  GIT
+
+  - Inspect all changes.
+  - Run every existing and new test.
+  - Scan for secrets.
+  - Create separate meaningful implementation and documentation commits.
+  - Push to origin/main.
+  - Verify remote synchronization and a clean working tree.
+
+  Do not start Phase 5.
+  Do not add unnecessary dependencies.
+  Do not weaken existing deterministic rules.
+  Work incrementally and report test results.
+  ```
+- **Objective:** Build the zero-dependency LLM provider abstraction (Gemini REST adapter via Node built-in `fetch` + `mock` double), strict claim-extraction schema & prompt-injection hardening, grounded explanation refinement with deterministic fallback, full 7-step `evaluator.js`, and Express API routes (`POST /api/evaluate`, `GET /api/cases`, `GET /api/cases/:caseId`), without starting Phase 5 or adding npm packages.
+- **Key Design & Security Choices `[Summary]`:**
+  - Zero extra dependencies added: `geminiProvider.js` uses Node 24 built-in `fetch` + `AbortController` timeout and passes `GEMINI_API_KEY` exclusively via the `x-goog-api-key` header (never in the URL query string).
+  - Runtime system prompt for claim extraction (`server/src/services/claimExtractor.js`) wraps customer messages inside `<untrusted_customer_message>` tags, forbids emitting decisions/verified facts, and never sends policies or DB records.
+  - `claimExtractionSchema.js` strips forbidden authority fields (`decision`, `override_policy`, `verified`, `reason_code`, `evidence_ids`, etc.) and forces `status: "unverified"`, `source: "customer_claim"` on every extracted statement.
+  - Runtime system prompt for explanation refinement (`server/src/services/explainer.js`) receives ONLY the finalized immutable decision summary and facts for IDs already in `evidence_ids`; validates output with `validateExplanationGrounding` + length cap (`<= 600` chars) and automatically falls back to `explanationGenerator.js` on failure or hallucinated IDs.
+  - HTTP error handlers never leak API keys, stack traces, or raw customer messages.
+- **Outcome & Verification `[Summary]`:**
+  - `node server/tests/phase1-check.mjs` → **PASSED**
+  - `node server/tests/phase2-check.mjs` → **PASSED**
+  - `node server/tests/phase3-check.mjs` → **PASSED**
+  - `node server/tests/phase4-check.mjs` → **PASSED** (provider factory, Gemini `x-goog-api-key` header & no key in URL, unconfigured/429/500/invalid-JSON/timeout errors, extraction schema stripping & forced unverified, prompt injection, DB isolation, grounding fallback, orchestrator immutability, repeated-request determinism, Express API integration `200`/`400`/`404` & preserved `/api/health` + `/api/records`)
+  - `node server/src/db/seed.js` → **PASSED**
+  - Zero new npm dependencies added; Phase 5 not started; zero secrets exposed.

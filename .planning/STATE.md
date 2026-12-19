@@ -1,7 +1,7 @@
 # Project State — TrustDesk
 
-**Current Phase:** Phase 3 Complete (Ready for Phase 4: LLM Provider Abstraction & Gemini Integration)
-**Status:** `phase_3_complete`
+**Current Phase:** Phase 4 Complete (Ready for Phase 5: React Reviewer Dashboard)
+**Status:** `phase_4_complete`
 **Last Updated:** 2026-12-19
 
 ## Confirmed Decisions
@@ -65,6 +65,18 @@
 - `server/tests/phase3-check.mjs` — comprehensive verification suite covering all 12 fixture cases, 3 paired groups, prompt injection (`CASE-012`), revoked/expired/denied/scope-exceeded/conflicting approvals, malformed/incomplete records, unavailable registers, determinism, and explanation grounding guardrails.
 - **Verification results:** `phase1-check.mjs`, `phase2-check.mjs`, `phase3-check.mjs`, and `seed.js` all **PASSED** (zero extra dependencies installed; `.env` root credential location confirmed).
 
+## Phase 4 Artifacts Added & Verified
+
+- `server/src/services/llm/` — zero-dependency provider abstraction: `errors.js`, `provider.js` factory (`gemini` | `mock`), `geminiProvider.js` (uses Node built-in `fetch` + `AbortController`, passes `GEMINI_API_KEY` via `x-goog-api-key` header only, handles unconfigured/timeout/HTTP 429/HTTP 5xx/malformed JSON/empty responses cleanly), `mockProvider.js` (supports injecting exact failure modes).
+- `server/src/schemas/claimExtractionSchema.js` — strict validator forcing `status: "unverified"` & `source: "customer_claim"`, stripping forbidden authority keys (`decision`, `override_policy`, `verified`, `reason_code`, `evidence_ids`, etc.).
+- `server/src/services/claimExtractor.js` — prompt-injection-hardened claim extraction sending ONLY the wrapped customer message (never DB records/policies), with conservative minimal fallback on provider/schema failure.
+- `server/src/services/explainer.js` — grounded LLM `reviewer_explanation` refinement sending ONLY finalized decision + cited ID facts, validated via `validateExplanationGrounding` + length cap (`<= 600` chars), with automatic deterministic template fallback.
+- `server/src/services/evaluator.js` — full 7-step orchestrator + `validateEvaluateRequest` + persistence via `caseRepository`.
+- `server/src/app.js` — added `POST /api/evaluate` (returns exact 6-field Problem 2 JSON by default; `?include_audit=true` returns `{ result, audit }`), `GET /api/cases`, `GET /api/cases/:caseId`, malformed JSON `400` handler; preserved `/api/health` and `/api/records`.
+- `docs/API.md` — documented internal API request/response examples with fictional data and remaining evaluator-contract uncertainties.
+- `server/tests/phase4-check.mjs` — passed all Gemini provider error modes, schema sanitization, prompt injection, grounding fallback, orchestrator immutability, repeated-request determinism, and HTTP API tests.
+- **Verification results:** `phase1-check.mjs`, `phase2-check.mjs`, `phase3-check.mjs`, `phase4-check.mjs`, and `seed.js` all **PASSED** (zero extra npm dependencies added).
+
 ## Next Action
 
-Ready to start **Phase 4**: implement `llm/provider.js`, `geminiProvider.js`, `mockProvider.js`, `claimExtractor.js` (strict schema validation + prompt-injection framing), and `explainer.js` (Gemini-grounded explanation with automatic `explanationGenerator.js` fallback).
+Ready to start **Phase 5** (React reviewer dashboard for case submission, evidence breakdown, paired-case comparison, case history, and record inspector).
