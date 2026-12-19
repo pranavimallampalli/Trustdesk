@@ -25,7 +25,7 @@ function stripMarkdownJsonFence(text) {
  */
 export function createGeminiProvider({
   apiKey = '',
-  model = 'gemini-2.5-flash',
+  model = 'gemini-3.5-flash-lite',
   timeoutMs = 15000,
   baseUrl = DEFAULT_BASE_URL,
   fetchImpl = globalThis.fetch,

@@ -18,7 +18,7 @@ export const ENV = Object.freeze({
   TURSO_AUTH_TOKEN: process.env.TURSO_AUTH_TOKEN || undefined,
   FIXTURE_PACK: process.env.FIXTURE_PACK || 'ecommerce',
   LLM_PROVIDER: (process.env.LLM_PROVIDER || 'gemini').toLowerCase(),
-  LLM_MODEL: process.env.LLM_MODEL || 'gemini-2.5-flash',
+  LLM_MODEL: process.env.LLM_MODEL || 'gemini-3.5-flash-lite',
   GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
   LLM_TIMEOUT_MS: Number(process.env.LLM_TIMEOUT_MS || 15000),
   REASON_CODES_OVERRIDE_JSON: process.env.REASON_CODES_OVERRIDE_JSON || '',
