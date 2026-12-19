@@ -8,10 +8,12 @@ import {
 } from './api.js';
 import AppShell from './components/AppShell.jsx';
 import OverviewDashboard from './components/OverviewDashboard.jsx';
-import DecisionBadge from './components/DecisionBadge.jsx';
 import CaseSubmissionForm from './components/CaseSubmissionForm.jsx';
 import DecisionReview from './components/DecisionReview.jsx';
 import EvidenceInspector from './components/EvidenceInspector.jsx';
+import CaseQueueView from './components/CaseQueueView.jsx';
+import PairedCasesView from './components/PairedCasesView.jsx';
+import ReferenceRecordsView from './components/ReferenceRecordsView.jsx';
 
 export default function App() {
   const [activeView, setActiveView] = useState('overview');
@@ -61,12 +63,6 @@ export default function App() {
     return counts;
   }, [cases]);
 
-  const filteredCases = useMemo(() => {
-    if (caseFilter === 'all') return cases;
-    if (caseFilter === 'pending') return cases.filter((c) => !c.latest_evaluation);
-    return cases.filter((c) => c.latest_evaluation?.decision === caseFilter);
-  }, [cases, caseFilter]);
-
   const pairedGroups = useMemo(() => {
     const groups = new Map();
     for (const c of cases) {
@@ -101,6 +97,66 @@ export default function App() {
     setActiveView('cases');
   }
 
+  function applyEvaluationToWorkbench(detail) {
+    const ev = detail.latest_evaluation;
+    setCurrentResult({
+      case_id: ev.case_id,
+      decision: ev.decision,
+      reason_code: ev.reason_code,
+      evidence_ids: ev.evidence_ids,
+      missing_fields: ev.missing_fields,
+      reviewer_explanation: ev.reviewer_explanation,
+    });
+    setCurrentAudit({
+      evaluation_id: ev.evaluation_id,
+      policy_version: ev.policy_version,
+      extraction: {
+        source: 'persisted',
+        degraded: false,
+        stripped_forbidden_fields: [],
+        claims: ev.extracted_claims,
+      },
+      register_statuses: ev.register_statuses,
+      verified_facts: ev.verified_facts,
+      unverified_claims: ev.unverified_claims,
+      contradictions: ev.contradictions,
+      authoritative_conflicts: ev.authoritative_conflicts,
+      record_anomalies: [],
+      rule_trace: ev.rule_trace,
+      explanation_source: ev.explanation_source,
+    });
+    setSelectedEvidenceId(ev.evidence_ids?.[0] || null);
+    setActiveView('review');
+  }
+
+  function loadCaseIntoComposer(detail) {
+    setSubmitError('');
+    setCurrentResult(null);
+    setCurrentAudit(null);
+    setSelectedEvidenceId(null);
+    setDraftPrefill({
+      key: `${detail.case_id}-${Date.now()}`,
+      case_id: detail.case_id,
+      customer_id: detail.customer_id || '',
+      submitted_at: detail.submitted_at || '2026-12-19',
+      approvalOverride: detail.submitted_metadata?.register_overrides?.approvals || 'default',
+      customer_message: detail.customer_message,
+    });
+    setActiveView('review');
+  }
+
+  async function handleEvaluateExplicit(detail) {
+    await handleEvaluate({
+      case_id: detail.case_id,
+      customer_id: detail.customer_id || undefined,
+      submitted_at: detail.submitted_at || '2026-12-19',
+      pair_group_id: detail.pair_group_id || undefined,
+      scenario_type: detail.scenario_type || undefined,
+      register_overrides: detail.submitted_metadata?.register_overrides || undefined,
+      customer_message: detail.customer_message,
+    });
+  }
+
   /**
    * Opens a case for inspection WITHOUT automatically triggering POST /api/evaluate.
    * For unevaluated cases, loads the request into the composer for explicit evaluation.
@@ -108,52 +164,11 @@ export default function App() {
   async function handleOpenCase(caseId) {
     try {
       const detail = await fetchCaseDetail(caseId);
-      const ev = detail.latest_evaluation;
-      if (!ev) {
-        setSubmitError('');
-        setCurrentResult(null);
-        setCurrentAudit(null);
-        setSelectedEvidenceId(null);
-        setDraftPrefill({
-          key: `${detail.case_id}-${Date.now()}`,
-          case_id: detail.case_id,
-          customer_id: detail.customer_id || '',
-          submitted_at: detail.submitted_at || '2026-12-19',
-          approvalOverride: detail.submitted_metadata?.register_overrides?.approvals || 'default',
-          customer_message: detail.customer_message,
-        });
-        setActiveView('review');
+      if (!detail.latest_evaluation) {
+        loadCaseIntoComposer(detail);
         return;
       }
-
-      setCurrentResult({
-        case_id: ev.case_id,
-        decision: ev.decision,
-        reason_code: ev.reason_code,
-        evidence_ids: ev.evidence_ids,
-        missing_fields: ev.missing_fields,
-        reviewer_explanation: ev.reviewer_explanation,
-      });
-      setCurrentAudit({
-        evaluation_id: ev.evaluation_id,
-        policy_version: ev.policy_version,
-        extraction: {
-          source: 'persisted',
-          degraded: false,
-          stripped_forbidden_fields: [],
-          claims: ev.extracted_claims,
-        },
-        register_statuses: ev.register_statuses,
-        verified_facts: ev.verified_facts,
-        unverified_claims: ev.unverified_claims,
-        contradictions: ev.contradictions,
-        authoritative_conflicts: ev.authoritative_conflicts,
-        record_anomalies: [],
-        rule_trace: ev.rule_trace,
-        explanation_source: ev.explanation_source,
-      });
-      setSelectedEvidenceId(ev.evidence_ids?.[0] || null);
-      setActiveView('review');
+      applyEvaluationToWorkbench(detail);
     } catch (err) {
       setLoadError(err.message || 'Failed to load case details.');
     }
@@ -307,236 +322,37 @@ export default function App() {
       )}
 
       {activeView === 'cases' && (
-        <section className="card">
-          <div className="card__header">
-            <h2>Case Queue</h2>
-            <div className="pill-row">
-              {['all', 'approve', 'reject', 'request_info', 'escalate', 'pending'].map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  className={`filter-pill ${caseFilter === f ? 'is-active' : ''}`}
-                  onClick={() => setCaseFilter(f)}
-                >
-                  {f === 'all' ? 'All' : f.replace('_', ' ')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Case ID</th>
-                  <th>Scenario</th>
-                  <th>Decision</th>
-                  <th>Reason Code</th>
-                  <th>Customer Message</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {filteredCases.map((c) => (
-                  <tr key={c.case_id}>
-                    <td>
-                      <code>{c.case_id}</code>
-                    </td>
-                    <td className="muted small">{c.scenario_type || 'custom'}</td>
-                    <td>
-                      <DecisionBadge decision={c.latest_evaluation?.decision} size="sm" />
-                    </td>
-                    <td>
-                      {c.latest_evaluation ? (
-                        <code className="mini-code">{c.latest_evaluation.reason_code}</code>
-                      ) : (
-                        <span className="muted small">—</span>
-                      )}
-                    </td>
-                    <td className="msg-cell">{c.customer_message}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn--ghost btn--sm"
-                        onClick={() => handleOpenCase(c.case_id)}
-                      >
-                        {c.latest_evaluation ? 'Inspect' : 'Open in Composer'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {filteredCases.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="muted empty-cell">
-                      No cases match this filter.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <CaseQueueView
+          cases={cases}
+          summaryCounts={summaryCounts}
+          activeFilter={caseFilter}
+          onFilterChange={setCaseFilter}
+          isLoading={isInitialLoading}
+          loadError={loadError}
+          onRetry={refreshOverview}
+          onInspectInWorkbench={applyEvaluationToWorkbench}
+          onOpenComposer={loadCaseIntoComposer}
+          onEvaluateExplicit={handleEvaluateExplicit}
+          isSubmitting={isSubmitting}
+        />
       )}
 
       {activeView === 'pairs' && (
-        <div className="stack">
-          {pairedGroups.map(([groupId, items]) => (
-            <section key={groupId} className="card">
-              <div className="card__header">
-                <div>
-                  <h2>
-                    Pair Group: <code>{groupId}</code>
-                  </h2>
-                  <p className="muted small">
-                    Similar customer wording evaluated against different authoritative backend
-                    evidence.
-                  </p>
-                </div>
-              </div>
-              <div className="two-col">
-                {items.map((c) => (
-                  <div key={c.case_id} className="pair-card">
-                    <div className="pair-card__head">
-                      <code>{c.case_id}</code>
-                      <DecisionBadge decision={c.latest_evaluation?.decision} size="sm" />
-                    </div>
-                    <p className="small muted">{c.customer_message}</p>
-                    {c.latest_evaluation && (
-                      <p className="small">
-                        <strong>Reason:</strong>{' '}
-                        <code className="mini-code">{c.latest_evaluation.reason_code}</code>
-                      </p>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn--ghost btn--sm"
-                      onClick={() => handleOpenCase(c.case_id)}
-                    >
-                      {c.latest_evaluation ? 'Inspect Evidence' : 'Open in Composer'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
+        <PairedCasesView
+          pairedGroups={pairedGroups}
+          records={records}
+          isLoading={isInitialLoading}
+          onOpenCase={handleOpenCase}
+        />
       )}
 
-      {activeView === 'records' && records && (
-        <div className="stack">
-          <section className="card">
-            <h2>Official Policies ({records.policies.length})</h2>
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Policy ID</th>
-                    <th>Category</th>
-                    <th>Title</th>
-                    <th>Summary</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {records.policies.map((p) => (
-                    <tr key={p.policy_id}>
-                      <td>
-                        <code>{p.policy_id}</code>
-                      </td>
-                      <td>
-                        <span className="mini-tag">{p.category}</span>
-                      </td>
-                      <td>{p.title}</td>
-                      <td className="small muted">{p.body_text}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section className="card">
-            <h2>Transactions ({records.transactions.length})</h2>
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Record ID</th>
-                    <th>Order Ref</th>
-                    <th>Category</th>
-                    <th>Amount</th>
-                    <th>Delivered</th>
-                    <th>Refund</th>
-                    <th>Source System</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {records.transactions.map((t) => (
-                    <tr key={t.record_id}>
-                      <td>
-                        <code>{t.record_id}</code>
-                      </td>
-                      <td>
-                        <code>{t.entity_ref}</code>
-                      </td>
-                      <td>{t.category}</td>
-                      <td>
-                        {t.amount.toFixed(2)} {t.currency}
-                      </td>
-                      <td>{t.delivery_date || '—'}</td>
-                      <td>{t.refund_status}</td>
-                      <td className="muted small">{t.source_system}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section className="card">
-            <div className="card__header">
-              <h2>Approval Register ({records.approvals.length})</h2>
-              <span className="mini-tag">
-                Status: {records.register_statuses?.approvals?.status || 'unknown'}
-              </span>
-            </div>
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Approval ID</th>
-                    <th>Order Ref</th>
-                    <th>Action</th>
-                    <th>Max Amount</th>
-                    <th>Status</th>
-                    <th>Expires</th>
-                    <th>Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {records.approvals.map((a) => (
-                    <tr key={a.approval_id}>
-                      <td>
-                        <code>{a.approval_id}</code>
-                      </td>
-                      <td>
-                        <code>{a.entity_ref}</code>
-                      </td>
-                      <td>{a.action_type}</td>
-                      <td>
-                        {a.max_amount.toFixed(2)} {a.currency}
-                      </td>
-                      <td>
-                        <span className="mini-tag">{a.status}</span>
-                      </td>
-                      <td>{a.expires_at || '—'}</td>
-                      <td className="muted small">{a.source_system}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
+      {activeView === 'records' && (
+        <ReferenceRecordsView
+          records={records}
+          isLoading={isInitialLoading}
+          loadError={loadError}
+          onRetry={refreshOverview}
+        />
       )}
     </AppShell>
   );

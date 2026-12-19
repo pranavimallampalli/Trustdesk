@@ -694,3 +694,28 @@ After every significant implementation task, append a new entry below recording:
   - `npm --prefix client run build` -> **PASSED** (680ms; 42 modules; zero warnings; zero new deps; `0` secret matches in `client/dist`).
   - Backend regression checks (`phase1-check`, `phase3-check`, `phase5-e2e-check`, `phase6-audit-check`) -> **PASSED**.
   - Zero server/env/deployment changes; not pushed or deployed.
+
+---
+
+### Entry 15 — Frontend Redesign Stage 3: Case Queue, Paired Cases & Reference Records
+- **Phase:** Frontend Redesign — Stage 3
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  Proceed with Stage 3 only.
+  Redesign Case Queue, Paired Cases, and Reference Records using the established Precision Desk design system.
+  - Case Queue: search, filters with count badges, slide-over detail drawer, explicit Evaluate CTA (never auto-evaluate on open), loading/empty/error states.
+  - Paired Cases: side-by-side comparison highlighting exact differences in verified evidence and deterministic decisions without raw JSON.
+  - Reference Records: searchable/filterable structured cards distinguishing authoritative, unavailable, and conflicting records.
+  Do not modify server code, env vars, or API contracts. Do not push or deploy.
+  Update PROMPTS.md, run build and regression checks, commit Stage 3 separately, and stop.
+  ```
+- **Changes `[Summary]`:**
+  - Added `client/src/components/CaseQueueView.jsx`: live search, sort control, decision filter chips with live count badges, master-detail slide-over drawer (read-only `GET /api/cases/:caseId` with `Esc` close, decision history timeline, untrusted statement box, evidence refs, and explicit `Evaluate Case` / `Open in Composer` CTAs for pending cases), plus skeleton, empty, and retryable error states.
+  - Added `client/src/components/PairedCasesView.jsx`: side-by-side comparison highlighting exact differing authoritative fields (`transaction_evidence`, `approval_records`, `approval_register_status`) without raw JSON dumps.
+  - Added `client/src/components/ReferenceRecordsView.jsx`: searchable, filterable grid reusing `StructuredRecordCard` for policies, transactions, and approvals, with automatic conflict detection banners and live approval register status badge.
+  - Added `SearchIcon` to `client/src/components/Icons.jsx`, added `client/src/styles/views.css`, wired views into `client/src/App.jsx` and `client/src/main.jsx`.
+- **Outcome & Verification `[Summary]`:**
+  - `npm --prefix client run build` -> **PASSED** (720ms; 46 modules; zero warnings; `0` secret matches in `client/dist`).
+  - All backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
+  - Zero server/env/API contract changes; not pushed or deployed.
