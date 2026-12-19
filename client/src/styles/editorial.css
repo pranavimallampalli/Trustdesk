@@ -877,6 +877,413 @@
 }
 
 /* -------------------------------------------------------------------------
+   Evidence Reconciliation Ledger (Centerpiece of Case Dossier)
+   ------------------------------------------------------------------------- */
+.recon-card {
+  background: var(--bg-paper);
+  border: 1px solid var(--border-default);
+  border-top: 3px solid var(--navy-900);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 22px;
+  gap: 16px;
+}
+
+.recon-card__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.recon-card__head h2 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--navy-950);
+  line-height: 1.18;
+  margin-top: 2px;
+}
+
+.recon-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-full);
+  padding: 3px 10px;
+}
+
+.recon-source-box {
+  border: 1px dashed var(--border-strong);
+  background: #fdfaf2;
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recon-source-box__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.recon-source-box__head .meta-label {
+  margin-bottom: 0;
+}
+
+.recon-source-box__text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.54;
+  color: var(--ink-primary);
+}
+
+.recon-unverified-tag {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--request-fg);
+  background: var(--request-bg);
+  border: 1px dashed var(--request-border);
+  border-radius: var(--radius-xs);
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+
+.recon-table {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.recon-table__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(170px, 0.85fr) minmax(0, 1.1fr);
+  background: var(--navy-950);
+  color: var(--navy-ink);
+  font-size: 10.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  padding: 9px 14px;
+  gap: 14px;
+}
+
+.recon-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(170px, 0.85fr) minmax(0, 1.1fr);
+  gap: 14px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border-hairline);
+  border-left: 3px solid transparent;
+  align-items: start;
+}
+
+.recon-row:last-child {
+  border-bottom: none;
+}
+
+.recon-row--contradicted {
+  border-left-color: var(--reject-accent);
+  background: #fefbfb;
+}
+.recon-row--conflict {
+  border-left-color: var(--escalate-accent);
+  background: #faf9fd;
+}
+.recon-row--not_verifiable {
+  border-left-color: var(--request-accent);
+}
+.recon-row--consistent {
+  border-left-color: var(--approve-accent);
+}
+.recon-row--see_trace {
+  border-left-color: var(--border-strong);
+}
+
+.recon-cell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.recon-col-label {
+  display: none;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+}
+
+.recon-claim-box {
+  border: 1px dashed var(--request-border);
+  background: #fdfbf4;
+  border-radius: var(--radius-xs);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recon-claim-none {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px dashed var(--border-hairline);
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
+}
+
+.recon-claim-box__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.recon-claim-box__label {
+  font-size: 10.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+}
+
+.recon-claim-box__quote {
+  margin: 0;
+  font-size: 12.5px;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--ink-primary);
+}
+
+.recon-claim-box__val {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.recon-pill {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  border-radius: var(--radius-full);
+  padding: 3px 9px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+
+.recon-pill--contradicted {
+  color: var(--reject-fg);
+  background: var(--reject-bg);
+  border-color: var(--reject-border);
+}
+.recon-pill--not_verifiable {
+  color: var(--request-fg);
+  background: var(--request-bg);
+  border-color: var(--request-border);
+}
+.recon-pill--consistent {
+  color: var(--approve-fg);
+  background: var(--approve-bg);
+  border-color: var(--approve-border);
+}
+.recon-pill--conflict {
+  color: var(--escalate-fg);
+  background: var(--escalate-bg);
+  border-color: var(--escalate-border);
+}
+.recon-pill--see_trace {
+  color: var(--ink-secondary);
+  background: var(--bg-subtle);
+  border-color: var(--border-default);
+}
+
+.recon-assessment-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--ink-muted);
+}
+
+.recon-record-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recon-record-box {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  border-radius: var(--radius-xs);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recon-record-box__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.recon-record-field {
+  font-size: 10px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.recon-record-val {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.recon-record-none {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--ink-faint);
+  padding-top: 4px;
+}
+
+.recon-ref-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--accent);
+  background: #ffffff;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-xs);
+  padding: 2px 6px;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.recon-ref-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.recon-ref-btn.is-selected {
+  background: var(--navy-900);
+  border-color: var(--navy-900);
+  color: var(--gold-bright);
+}
+
+.recon-ref-type {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.78;
+}
+
+.recon-context {
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recon-context__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.recon-context__head .meta-label {
+  margin-bottom: 0;
+}
+
+.recon-context-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.recon-context-item {
+  border: 1px solid var(--border-hairline);
+  background: #ffffff;
+  border-radius: var(--radius-xs);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.recon-empty {
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  background: var(--bg-subtle);
+}
+
+.recon-footnote {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 860px) {
+  .recon-table__head {
+    display: none;
+  }
+
+  .recon-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .recon-col-label {
+    display: block;
+  }
+
+  .recon-context-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .recon-context-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* -------------------------------------------------------------------------
    03. Case Queue & Rich Midnight-Navy Slide-Over Drawer
    ------------------------------------------------------------------------- */
 .queue-card {

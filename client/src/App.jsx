@@ -31,6 +31,7 @@ export default function App() {
   const [currentAudit, setCurrentAudit] = useState(null);
   const [selectedEvidenceId, setSelectedEvidenceId] = useState(null);
   const [evidenceSelectTick, setEvidenceSelectTick] = useState(0);
+  const [currentCustomerMessage, setCurrentCustomerMessage] = useState('');
   const [draftPrefill, setDraftPrefill] = useState(null);
   const [statusMessage, setStatusMessage] = useState('');
   const dossierRef = useRef(null);
@@ -89,6 +90,7 @@ export default function App() {
       const localTimestamp = new Date().toISOString();
       setCurrentResult(data.result);
       setCurrentAudit({ ...data.audit, created_at: data.audit?.created_at || localTimestamp });
+      setCurrentCustomerMessage(payload.customer_message || '');
       setSelectedEvidenceId(data.result.evidence_ids?.[0] || null);
       setStatusMessage(
         `Evaluation complete for ${data.result.case_id}: ${data.result.decision} (${data.result.reason_code}).`
@@ -161,6 +163,7 @@ export default function App() {
       explanation_source: ev.explanation_source ?? null,
       explanation_fallback_reason: ev.explanation_fallback_reason ?? null,
     });
+    setCurrentCustomerMessage(detail.customer_message || '');
     setSelectedEvidenceId(ev.evidence_ids?.[0] || null);
     setActiveView('review');
   }
@@ -169,6 +172,7 @@ export default function App() {
     setSubmitError('');
     setCurrentResult(null);
     setCurrentAudit(null);
+    setCurrentCustomerMessage('');
     setSelectedEvidenceId(null);
     setDraftPrefill({
       key: `${detail.case_id}-${Date.now()}`,
@@ -310,6 +314,7 @@ export default function App() {
                   audit={currentAudit}
                   result={currentResult}
                   records={records}
+                  customerMessage={currentCustomerMessage}
                   selectedEvidenceId={selectedEvidenceId}
                   evidenceSelectTick={evidenceSelectTick}
                   onSelectEvidence={handleSelectEvidence}

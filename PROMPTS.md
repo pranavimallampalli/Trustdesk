@@ -867,3 +867,34 @@ After every significant implementation task, append a new entry below recording:
   - Backend/config immutability (`git diff --stat 899d945 -- server/ api/ vercel.json .env.example`) -> **CLEAN** (zero changes).
   - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
   - **Status:** Committed on `redesign-review` (one focused commit); **not pushed to `main` and not deployed**. Reconciliation ledger intentionally deferred.
+
+---
+
+### Entry 21 — Evidence Reconciliation Ledger (`redesign-review`)
+- **Phase:** Post-Review Core Experience (Task 2)
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  Implement the Evidence Reconciliation Ledger in the existing case dossier on branch redesign-review (from 53cbe0e).
+  - First inspect persisted and fresh evaluation structures (extracted_claims, claimed_facts, verified_facts, contradictions, unverified_claims, authoritative_conflicts, evidence_ids, rule_trace).
+  - Three columns: CUSTOMER CLAIM (UNVERIFIED, dashed, verbatim quote/value), ASSESSMENT (Contradicted / Not verifiable / Consistent with record / Records conflict / See decision trace), VERIFIED RECORDS (solid surface, monospaced value, clickable record type & ID).
+  - Replace discrepancy card and unpaired facts panels; keep decision masthead, deterministic rule trace, evidence inspector, and collapsed technical audit.
+  - Keep original customer statement separate from extracted claims.
+  - No backend changes, DB schema changes, new deps, fabricated rule-to-claim links, deployment, or push to main.
+  - Test approve/reject/request_info/escalate + historical cases, check duplicates, run build and 6 backend suites, commit once.
+  ```
+- **Bugs Caught & Fixed During Mapping Verification `[Summary]`:**
+  1. **Conflict duplicate (`ESCALATE_TXN_CONFLICT`):** During transaction conflicts (`primaryTxn === null`), `factVerifier.js` also places `refund_received` in `unverified_claims`. Fixed mapper to track `conflictClaimKeys` so the claim appears once as `Records conflict`, not twice.
+  2. **Misleading historical `manager_approval` row (`CASE-003`):** `factVerifier.js` pushes Gemini's `claimed_facts` entry `{ type: 'manager_approval', value: true }` into `unverified_claims` even when step 5 subsequently verifies active `APR-2001` in `verified_facts`. Fixed mapper to skip the stale `unverified_claims` `manager_approval` entry when `verified_facts` confirms `manager_approval === 'active'` without approval conflicts, pairing it directly with `APR-2001`.
+- **Changes `[Summary]`:**
+  - Added `client/src/utils/reconciliation.js`: pure grounded mapper (`buildReconciliationRows`, `ASSESSMENT_META`) with explicit deduplication and conservative assessment labels.
+  - Added `client/src/components/ReconciliationLedger.jsx`: compact enterprise 3-column ledger with separate verbatim `Original Customer Statement` box, dashed `UNVERIFIED` claims, semantic assessment pills, clickable authoritative record refs, and standalone `Additional Authoritative Record Context` grid.
+  - Updated `client/src/components/EvidenceInspector.jsx`: replaced the discrepancy card and unpaired Verified Facts / Unverified Claims panels with `ReconciliationLedger`; preserved `PrecedenceStepper`, `Evidence Record Inspector`, and collapsed `Technical Audit Details`.
+  - Updated `client/src/App.jsx` (passed original `customerMessage` separately for fresh and persisted evaluations) and `client/src/styles/editorial.css` (responsive 3-column ledger CSS stacking at `<= 860px`).
+- **Outcome & Verification `[Summary]`:**
+  - Scratch mapping harness verified 9 dry-run scenarios (`approve`, `reject`, `request_info`, `escalate`) plus 16 real persisted historical cases from Turso (zero duplicate row IDs, zero corroborating records attached to `not_verifiable` rows).
+  - `npm --prefix client run build` -> **PASSED** (`727ms`, 50 modules; CSS `66.26 kB`, JS `304.31 kB`).
+  - Secret scan (`client/src`, `client/dist`) -> **PASSED** (`SECRET_SCAN_CLEAN`).
+  - Backend/config immutability (`git diff --stat 53cbe0e -- server/ api/ vercel.json .env.example`) -> **CLEAN**.
+  - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
+  - **Status:** Committed on `redesign-review` (one focused commit); **not pushed to `main` and not deployed**.
