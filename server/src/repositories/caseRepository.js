@@ -91,7 +91,7 @@ export function createCaseRepository(db) {
         'SELECT * FROM cases ORDER BY case_id ASC'
       );
       const evalRes = await db.execute(
-        'SELECT * FROM evaluations ORDER BY created_at DESC'
+        'SELECT * FROM evaluations ORDER BY created_at DESC, rowid DESC'
       );
 
       const latestEvalByCase = new Map();
@@ -125,7 +125,7 @@ export function createCaseRepository(db) {
       if (res.rows.length === 0) return null;
 
       const evalRes = await db.execute({
-        sql: 'SELECT * FROM evaluations WHERE case_id = ? ORDER BY created_at DESC',
+        sql: 'SELECT * FROM evaluations WHERE case_id = ? ORDER BY created_at DESC, rowid DESC',
         args: [caseId],
       });
 

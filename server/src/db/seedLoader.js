@@ -27,8 +27,10 @@ export async function seedFixturePack(db, packName = ENV.FIXTURE_PACK) {
   const registerStatuses = loadFixtureJson(packDir, 'register_status.json');
   const cases = loadFixtureJson(packDir, 'cases.json');
 
+  const statements = [];
+
   for (const p of policies) {
-    await db.execute({
+    statements.push({
       sql: `INSERT OR REPLACE INTO policies
         (policy_id, domain, version, category, title, body_text, required_fields_json, rules_json, active, effective_from, effective_to)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -49,7 +51,7 @@ export async function seedFixturePack(db, packName = ENV.FIXTURE_PACK) {
   }
 
   for (const c of customers) {
-    await db.execute({
+    statements.push({
       sql: `INSERT OR REPLACE INTO customers
         (customer_id, display_name, tier, status, created_at)
         VALUES (?, ?, ?, ?, ?)`,
@@ -58,7 +60,7 @@ export async function seedFixturePack(db, packName = ENV.FIXTURE_PACK) {
   }
 
   for (const t of transactions) {
-    await db.execute({
+    statements.push({
       sql: `INSERT OR REPLACE INTO transactions
         (record_id, entity_ref, customer_id, category, amount, currency, status, event_date, delivery_date, refund_status, source_system, metadata_json)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -80,7 +82,7 @@ export async function seedFixturePack(db, packName = ENV.FIXTURE_PACK) {
   }
 
   for (const a of approvals) {
-    await db.execute({
+    statements.push({
       sql: `INSERT OR REPLACE INTO approvals
         (approval_id, entity_ref, customer_id, approved_by, action_type, max_amount, currency, status, issued_at, expires_at, source_system, notes)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -102,7 +104,7 @@ export async function seedFixturePack(db, packName = ENV.FIXTURE_PACK) {
   }
 
   for (const r of registerStatuses) {
-    await db.execute({
+    statements.push({
       sql: `INSERT OR REPLACE INTO register_status
         (register_name, status, reason, updated_at)
         VALUES (?, ?, ?, ?)`,
@@ -112,7 +114,7 @@ export async function seedFixturePack(db, packName = ENV.FIXTURE_PACK) {
 
   const nowIso = new Date().toISOString();
   for (const cs of cases) {
-    await db.execute({
+    statements.push({
       sql: `INSERT OR REPLACE INTO cases
         (case_id, pair_group_id, scenario_type, customer_id, customer_message, submitted_metadata_json, submitted_at, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -127,6 +129,16 @@ export async function seedFixturePack(db, packName = ENV.FIXTURE_PACK) {
         nowIso,
       ],
     });
+  }
+
+  // Execute all seed inserts atomically so transient network errors never leave
+  // policies populated while other fixture tables remain empty.
+  if (typeof db.batch === 'function') {
+    await db.batch(statements, 'write');
+  } else {
+    for (const stmt of statements) {
+      await db.execute(stmt);
+    }
   }
 
   return {
