@@ -228,7 +228,7 @@ export default function CaseSubmissionForm({
           </div>
           <textarea
             id="customer-message"
-            rows={6}
+            rows={8}
             value={customerMessage}
             onChange={(e) => {
               setCustomerMessage(e.target.value);
@@ -244,7 +244,7 @@ export default function CaseSubmissionForm({
 
         <div className="composer-meta-box">
           <span className="meta-label">Optional Case Metadata</span>
-          <div className="composer-grid">
+          <div className="composer-meta-grid">
             <div className="field">
               <label htmlFor="case-id">Case ID</label>
               <input
@@ -268,9 +268,7 @@ export default function CaseSubmissionForm({
                 disabled={isSubmitting}
               />
             </div>
-          </div>
 
-          <div className="composer-grid">
             <div className="field">
               <label htmlFor="submitted-at">Evaluation Date</label>
               <input

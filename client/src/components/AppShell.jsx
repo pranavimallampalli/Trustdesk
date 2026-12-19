@@ -50,8 +50,12 @@ export default function AppShell({
   children,
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [desktopNavOpen, setDesktopNavOpen] = useState(true);
   const menuBtnRef = useRef(null);
   const closeBtnRef = useRef(null);
+
+  const isMobileViewport = () =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 960px)').matches;
 
   useEffect(() => {
     if (!mobileNavOpen) return undefined;
@@ -72,19 +76,28 @@ export default function AppShell({
     };
   }, [mobileNavOpen]);
 
-  function toggleMobileNav() {
-    setMobileNavOpen((open) => {
-      const next = !open;
-      if (!next) {
-        requestAnimationFrame(() => menuBtnRef.current?.focus());
-      }
-      return next;
-    });
+  function toggleNav() {
+    if (isMobileViewport()) {
+      setMobileNavOpen((open) => {
+        const next = !open;
+        if (!next) {
+          requestAnimationFrame(() => menuBtnRef.current?.focus());
+        }
+        return next;
+      });
+    } else {
+      setDesktopNavOpen((open) => !open);
+    }
   }
 
-  function closeMobileNav() {
-    setMobileNavOpen(false);
-    requestAnimationFrame(() => menuBtnRef.current?.focus());
+  function closeNav() {
+    if (isMobileViewport()) {
+      setMobileNavOpen(false);
+      requestAnimationFrame(() => menuBtnRef.current?.focus());
+    } else {
+      setDesktopNavOpen(false);
+      requestAnimationFrame(() => menuBtnRef.current?.focus());
+    }
   }
 
   function handleSelect(viewId) {
@@ -94,6 +107,7 @@ export default function AppShell({
 
   const meta = VIEW_META[activeView] || VIEW_META.review;
   const isHealthy = health?.status === 'ok';
+  const navExpanded = isMobileViewport() ? mobileNavOpen : desktopNavOpen;
 
   function renderNavButton(item) {
     const Icon = item.icon;
@@ -137,14 +151,16 @@ export default function AppShell({
         <div
           className="sidebar-backdrop"
           aria-hidden="true"
-          onClick={closeMobileNav}
+          onClick={closeNav}
         />
       )}
 
-      {/* Persistent Sidebar (Desktop) / Modal Drawer (<= 960px) */}
+      {/* Persistent Sidebar (Desktop collapsible) / Modal Drawer (<= 960px) */}
       <aside
         id="primary-sidebar"
-        className={`sidebar ${mobileNavOpen ? 'is-open' : ''}`}
+        className={`sidebar ${mobileNavOpen ? 'is-open' : ''} ${
+          !desktopNavOpen ? 'is-desktop-collapsed' : ''
+        }`}
         aria-label="Primary navigation"
       >
         <div className="sidebar__brand">
@@ -160,7 +176,7 @@ export default function AppShell({
             type="button"
             className="icon-btn sidebar__close"
             aria-label="Close navigation menu"
-            onClick={closeMobileNav}
+            onClick={closeNav}
           >
             <CloseIcon />
           </button>
@@ -214,12 +230,12 @@ export default function AppShell({
               ref={menuBtnRef}
               type="button"
               className={`icon-btn shell-topbar__menu ${mobileNavOpen ? 'is-open' : ''}`}
-              aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobileNavOpen}
+              aria-label={navExpanded ? 'Collapse navigation menu' : 'Open navigation menu'}
+              aria-expanded={navExpanded}
               aria-controls="primary-sidebar"
-              onClick={toggleMobileNav}
+              onClick={toggleNav}
             >
-              {mobileNavOpen ? <CloseIcon /> : <MenuIcon />}
+              <MenuIcon />
             </button>
             <div>
               <h1 className="page-title">{meta.title}</h1>

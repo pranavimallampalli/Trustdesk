@@ -955,3 +955,32 @@ After every significant implementation task, append a new entry below recording:
   - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
   - **Browser QA Note:** Interactive browser verification should be performed in your browser (`http://localhost:4173` or `npm --prefix client run preview`) since Chrome DevTools MCP is not connected (`DevToolsActivePort` unavailable).
   - **Status:** Committed on `redesign-review` (one focused commit); **not pushed to `main` and not deployed**.
+
+---
+
+### Entry 24 — Desktop/Mobile Hamburger Collapse, Full-Width Workspace & Typography Readability (`redesign-review`)
+- **Phase:** Post-Review Visual & Layout Correction
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  TrustDesk visual correction on redesign-review (from 4ca2334):
+  1. Hamburger navigation: keep hamburger icon visible in header at desktop and mobile widths; collapse/expand sidebar on desktop, open/close drawer on mobile, keep close button functional.
+  2. Remove excessive empty space: remove restrictive max-width rules on shell-main and workbench--compose-only; widen/lengthen customer message editor; arrange secondary metadata in balanced columns.
+  3. Increase typography: comfortable 15-16px body, inputs >= 15px, larger page titles, section headings, labels, nav, buttons, cases, and ledger content.
+  4. Improve visual density & responsive behaviour at 1440px, 1024px, and 390px.
+  Run build, 6 backend suites, secret scan, update PROMPTS.md, and commit once.
+  ```
+- **Exact CSS Causes Identified `[Summary]`:**
+  1. **Missing desktop hamburger:** `base.css` (`130`, `345`) and `editorial.css` (`489–504`) hid `.icon-btn.shell-topbar__menu` and `.icon-btn.sidebar__close` with `display: none` above `960px`, and `AppShell.jsx` lacked desktop sidebar collapse state.
+  2. **Constrained workspace:** `base.css` (`374`) capped `.shell-main` at `max-width: 1280px` and `editorial.css` (`509`) capped `.workbench--compose-only` at `max-width: 960px`, leaving unused horizontal space on `1440px` screens.
+  3. **Undersized typography:** `base.css` (`20`) set `body` to `14px`; `components.css` set inputs/buttons to `13.5px` and labels to `12px`; `editorial.css` / `views.css` set ledger & queue text to `10.5px–13.5px`.
+- **Changes `[Summary]`:**
+  - `client/src/components/AppShell.jsx`: Added `desktopNavOpen` state + viewport-aware `toggleNav` / `closeNav` so the header hamburger and sidebar `×` close button collapse/expand the sidebar on desktop (`> 960px`) and open/close the modal drawer on mobile (`<= 960px`).
+  - `client/src/components/CaseSubmissionForm.jsx`: Expanded Customer Message to `rows={8}` and arranged secondary metadata into a single `.composer-meta-grid`.
+  - `client/src/styles/editorial.css`: Raised `body` to `15.5px`, inputs/textarea/selects to `15.5px`, page title to `27px`, buttons to `14.5px` (`15.5px` primary submit), nav items to `14.5px`, and ledger/case text to `13px–15px`; removed `max-width` caps on `.shell-main` and `.workbench--compose-only`; added `.sidebar.is-desktop-collapsed` (`width: 0`) and responsive `.composer-meta-grid` (`4 cols` -> `2 cols <= 1024px` -> `1 col <= 640px`).
+- **Outcome & Verification `[Summary]`:**
+  - `npm --prefix client run build` -> **PASSED** (`739ms`, 50 modules; CSS `70.69 kB`, JS `305.30 kB`).
+  - Secret scan (`client/src`, `client/dist`) -> **PASSED** (`SECRET_SCAN_CLEAN`).
+  - Backend/config immutability (`git diff --stat 4ca2334 -- server/ api/ vercel.json .env.example`) -> **CLEAN**.
+  - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
+  - **Status:** Committed on `redesign-review` (one focused commit); **not pushed to `main` and not deployed**.
