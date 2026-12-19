@@ -1851,6 +1851,19 @@ body {
   flex-wrap: wrap;
 }
 
+.sandbox-gate-split {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sandbox-gate-split__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .sandbox-evidence-diffs {
   display: flex;
   flex-direction: column;

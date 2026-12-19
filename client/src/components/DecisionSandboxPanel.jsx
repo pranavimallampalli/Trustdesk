@@ -7,6 +7,20 @@ import {
   runCounterfactualSimulation,
 } from '../utils/decisionSandbox.js';
 
+function parseGateEntry(entryStr) {
+  if (!entryStr || entryStr === 'Not reached') {
+    return { gate: null, value: 'Not reached' };
+  }
+  const idx = entryStr.indexOf(': ');
+  if (idx === -1) {
+    return { gate: null, value: entryStr };
+  }
+  return {
+    gate: entryStr.slice(0, idx),
+    value: entryStr.slice(idx + 2),
+  };
+}
+
 export default function DecisionSandboxPanel({
   result,
   audit,
@@ -212,15 +226,39 @@ export default function DecisionSandboxPanel({
                   <div className="sandbox-diff-grid">
                     <div className="sandbox-diff-item">
                       <span className="meta-label">First Changed Policy Gate</span>
-                      {simulation.firstChangedGate ? (
-                        <div className="sandbox-gate-change">
-                          <code className="mini-code">{simulation.firstChangedGate.step}</code>
-                          <span className="mono small">
-                            {simulation.firstChangedGate.originalGateResult} →{' '}
-                            <strong>{simulation.firstChangedGate.simulatedGateResult}</strong>
-                          </span>
-                        </div>
-                      ) : (
+                      {simulation.firstChangedGate ? (() => {
+                        const orig = parseGateEntry(simulation.firstChangedGate.originalResult);
+                        const sim = parseGateEntry(simulation.firstChangedGate.simulatedResult);
+                        const sameGate = Boolean(orig.gate && sim.gate && orig.gate === sim.gate);
+
+                        if (sameGate) {
+                          return (
+                            <div className="sandbox-gate-change">
+                              <code className="mini-code">{orig.gate}</code>
+                              <span className="mono small">
+                                {orig.value} → <strong>{sim.value}</strong>
+                              </span>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div className="sandbox-gate-split">
+                            <div className="sandbox-gate-split__row">
+                              <span className="small muted">Original gate:</span>
+                              <code className="mini-code">{orig.gate || 'Not reached'}</code>
+                              <span className="small muted">Original result:</span>
+                              <span className="mono small">{orig.value}</span>
+                            </div>
+                            <div className="sandbox-gate-split__row">
+                              <span className="small muted">Simulated gate:</span>
+                              <code className="mini-code">{sim.gate || 'Not reached'}</code>
+                              <span className="small muted">Simulated result:</span>
+                              <strong className="mono small">{sim.value}</strong>
+                            </div>
+                          </div>
+                        );
+                      })() : (
                         <span className="small muted">No rule gate diverged.</span>
                       )}
                     </div>

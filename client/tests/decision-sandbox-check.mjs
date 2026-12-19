@@ -188,6 +188,13 @@ const simRefunded = runCounterfactualSimulation({
 assert.equal(simRefunded.decisionResult.decision, 'reject');
 assert.equal(simRefunded.decisionResult.reason_code, 'ALREADY_REFUNDED');
 assert.equal(simRefunded.firstChangedGate.step, 'duplicate_refund_check');
+// Regression: different terminating gates must preserve separate originalResult & simulatedResult
+assert.equal(simRefunded.firstChangedGate.originalResult, 'standard_policy_eligibility: passed');
+assert.equal(simRefunded.firstChangedGate.simulatedResult, 'duplicate_refund_check: violated');
+assert.notEqual(
+  simRefunded.firstChangedGate.originalResult.split(': ')[0],
+  simRefunded.firstChangedGate.simulatedResult.split(': ')[0]
+);
 
 // 1d. Scenario 4: approval_register_unavailable -> request_info
 const simAprUnavail = runCounterfactualSimulation({

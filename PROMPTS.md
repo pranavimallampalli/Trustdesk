@@ -1013,3 +1013,26 @@ After every significant implementation task, append a new entry below recording:
   - Backend/config immutability (`git diff --stat 821d673 -- server/ api/ vercel.json .env.example`) -> **CLEAN**.
   - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
   - **Status:** Committed on `redesign-review`; **not pushed to `main` and not deployed**.
+
+
+---
+
+### Entry 26 — Fix Different-Gate Comparison Display in Decision Sandbox (`redesign-review`)
+- **Phase:** Decision Sandbox Polish
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  Fix the minor gate comparison defect in DecisionSandboxPanel.jsx:
+  When original and simulated traces terminate at different policy gates (e.g. standard_policy_eligibility: passed vs duplicate_refund_check: violated), use originalResult and simulatedResult returned by diffRuleTraces() to display Original gate/result and Simulated gate/result separately instead of implying both belong to the simulated gate. Retain compact comparison when both results belong to the same gate.
+  Add a regression test, update PROMPTS.md, run sandbox tests, all six backend suites and frontend build, and commit as one focused fix.
+  ```
+- **Changes `[Summary]`:**
+  - `client/src/components/DecisionSandboxPanel.jsx`: Added `parseGateEntry` to parse `firstChangedGate.originalResult` and `firstChangedGate.simulatedResult`; retains compact single-gate view when `orig.gate === sim.gate` and renders explicit `Original gate` / `Original result` and `Simulated gate` / `Simulated result` rows when gates differ.
+  - `client/src/styles/editorial.css`: Added `.sandbox-gate-split` and `.sandbox-gate-split__row`.
+  - `client/tests/decision-sandbox-check.mjs`: Added regression assertions verifying `firstChangedGate.originalResult` (`standard_policy_eligibility: passed`) and `simulatedResult` (`duplicate_refund_check: violated`) are preserved distinctly.
+- **Outcome & Verification `[Summary]`:**
+  - `node client/tests/decision-sandbox-check.mjs` -> **PASSED** (`DECISION_SANDBOX_TESTS_PASSED: all 8 categories verified`).
+  - `npm --prefix client run build` -> **PASSED** (`750ms`, 58 modules; CSS `75.67 kB`, JS `343.60 kB`).
+  - Backend/config immutability (`git diff --stat 8120841 -- server/ api/ vercel.json .env.example`) -> **CLEAN**.
+  - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
+  - **Status:** Committed on `redesign-review`; **not pushed to `main` and not deployed**.
