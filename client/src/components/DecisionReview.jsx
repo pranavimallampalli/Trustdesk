@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import DecisionBadge from './DecisionBadge.jsx';
 
-export default function DecisionReview({ result, onSelectEvidence }) {
+export default function DecisionReview({
+  result,
+  selectedEvidenceId,
+  onSelectEvidence,
+}) {
   const [showJson, setShowJson] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -30,7 +34,7 @@ export default function DecisionReview({ result, onSelectEvidence }) {
     <section className={`card decision-card decision-card--${result.decision}`}>
       <div className="decision-card__top">
         <div>
-          <p className="eyebrow">Final Deterministic Decision</p>
+          <p className="eyebrow">Decision Dossier · Deterministic Verdict</p>
           <div className="decision-card__heading">
             <DecisionBadge decision={result.decision} size="lg" />
             <code className="reason-code">{result.reason_code}</code>
@@ -44,35 +48,43 @@ export default function DecisionReview({ result, onSelectEvidence }) {
 
       <div className="decision-card__explanation">
         <h3>Reviewer Explanation</h3>
-        <p>{result.reviewer_explanation}</p>
+        <p className="editorial-prose">{result.reviewer_explanation}</p>
       </div>
 
       <div className="decision-card__grid">
         <div>
-          <span className="meta-label">Evidence IDs ({result.evidence_ids.length})</span>
+          <span className="meta-label">
+            Evidence Citations ({result.evidence_ids.length})
+          </span>
           {result.evidence_ids.length === 0 ? (
             <p className="muted small">None cited</p>
           ) : (
             <div className="pill-row">
-              {result.evidence_ids.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="evidence-pill"
-                  onClick={() => onSelectEvidence && onSelectEvidence(id)}
-                  title="Inspect source record"
-                >
-                  {id}
-                </button>
-              ))}
+              {result.evidence_ids.map((id) => {
+                const active = selectedEvidenceId === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`evidence-pill ${active ? 'is-selected' : ''}`}
+                    aria-pressed={active}
+                    onClick={() => onSelectEvidence && onSelectEvidence(id)}
+                    title={`Inspect ${id}`}
+                  >
+                    {id}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
 
         <div>
-          <span className="meta-label">Missing Fields ({result.missing_fields.length})</span>
+          <span className="meta-label">
+            Missing Fields ({result.missing_fields.length})
+          </span>
           {result.missing_fields.length === 0 ? (
-            <p className="muted small">None — all required information available</p>
+            <p className="muted small">None — all required information verified</p>
           ) : (
             <div className="pill-row">
               {result.missing_fields.map((field) => (
@@ -91,13 +103,11 @@ export default function DecisionReview({ result, onSelectEvidence }) {
           className="btn btn--ghost btn--sm"
           onClick={() => setShowJson((v) => !v)}
         >
-          {showJson ? 'Hide Problem 2 JSON' : 'View Problem 2 JSON'}
+          {showJson ? 'Hide 6-Field Contract JSON' : 'View 6-Field Contract JSON'}
         </button>
-        {showJson && (
-          <button type="button" className="btn btn--ghost btn--sm" onClick={handleCopyJson}>
-            {copied ? 'Copied' : 'Copy JSON'}
-          </button>
-        )}
+        <button type="button" className="btn btn--ghost btn--sm" onClick={handleCopyJson}>
+          {copied ? 'Copied JSON ✓' : 'Copy JSON'}
+        </button>
       </div>
 
       {showJson && (

@@ -1,4 +1,6 @@
 import React from 'react';
+import PrecedenceStepper from './PrecedenceStepper.jsx';
+import StructuredRecordCard from './StructuredRecordCard.jsx';
 
 function lookupRecord(records, id) {
   if (!records || !id) return null;
@@ -11,7 +13,13 @@ function lookupRecord(records, id) {
   return null;
 }
 
-export default function EvidenceInspector({ audit, result, records, selectedEvidenceId }) {
+export default function EvidenceInspector({
+  audit,
+  result,
+  records,
+  selectedEvidenceId,
+  onSelectEvidence,
+}) {
   if (!audit || !result) return null;
 
   const verifiedFacts = audit.verified_facts || [];
@@ -22,18 +30,26 @@ export default function EvidenceInspector({ audit, result, records, selectedEvid
   const ruleTrace = audit.rule_trace || [];
   const registerStatuses = audit.register_statuses || {};
   const extraction = audit.extraction || {};
-  const inspectedRecord = lookupRecord(records, selectedEvidenceId);
+  const citedRecords = (result.evidence_ids || [])
+    .map((id) => lookupRecord(records, id))
+    .filter(Boolean);
+  const inspectedRecord =
+    lookupRecord(records, selectedEvidenceId) || citedRecords[0] || null;
 
   return (
     <section className="stack">
+      {/* Horizontal Deterministic Precedence Stepper */}
+      <PrecedenceStepper ruleTrace={ruleTrace} decision={result.decision} />
+
+      {/* Discrepancies & Authoritative Conflicts */}
       {(conflicts.length > 0 || contradictions.length > 0 || anomalies.length > 0) && (
         <div className="card card--alert">
-          <h2>Discrepancies & Conflicts</h2>
+          <h2>Discrepancies &amp; Conflicts</h2>
           {conflicts.map((c, idx) => (
             <div key={`conf-${idx}`} className="alert alert--escalate">
               <strong>Authoritative {c.record_type} conflict</strong> on{' '}
-              <code>{c.field}</code> for <code>{c.entity_ref}</code>:{' '}
-              {c.detail} Records: <code>{c.record_ids.join(', ')}</code>
+              <code>{c.field}</code> for <code>{c.entity_ref}</code>: {c.detail}{' '}
+              Records: <code>{c.record_ids.join(', ')}</code>
             </div>
           ))}
           {contradictions.map((c, idx) => (
@@ -49,6 +65,7 @@ export default function EvidenceInspector({ audit, result, records, selectedEvid
         </div>
       )}
 
+      {/* Side-by-Side Verified Facts vs Unverified Claims */}
       <div className="two-col">
         <div className="card fact-panel fact-panel--verified">
           <div className="panel-heading">
@@ -56,7 +73,7 @@ export default function EvidenceInspector({ audit, result, records, selectedEvid
             <span className="status-tag status-tag--verified">Authoritative</span>
           </div>
           <p className="muted small">
-            Established strictly from official policy and database records.
+            Established solely from official policy and database records.
           </p>
           {verifiedFacts.length === 0 ? (
             <p className="muted small empty-note">No verified record facts established.</p>
@@ -66,7 +83,15 @@ export default function EvidenceInspector({ audit, result, records, selectedEvid
                 <li key={`vf-${idx}`} className="fact-item">
                   <div className="fact-item__head">
                     <span className="fact-item__field">{fact.field}</span>
-                    {fact.record_id && <code className="mini-code">{fact.record_id}</code>}
+                    {fact.record_id && (
+                      <button
+                        type="button"
+                        className="mini-code-btn"
+                        onClick={() => onSelectEvidence && onSelectEvidence(fact.record_id)}
+                      >
+                        {fact.record_id}
+                      </button>
+                    )}
                   </div>
                   <div className="fact-item__value">
                     {String(fact.value)}
@@ -85,11 +110,10 @@ export default function EvidenceInspector({ audit, result, records, selectedEvid
         <div className="card fact-panel fact-panel--unverified">
           <div className="panel-heading">
             <h3>Unverified Customer Claims</h3>
-            <span className="status-tag status-tag--unverified">Untrusted Input</span>
+            <span className="status-tag status-tag--unverified">Untrusted</span>
           </div>
           <p className="muted small">
-            Statements asserted by the customer. Never treated as established facts unless
-            corroborated.
+            Customer assertions are never promoted to fact without corroboration.
           </p>
           {unverifiedClaims.length === 0 ? (
             <p className="muted small empty-note">No standalone unverified claims recorded.</p>
@@ -110,20 +134,38 @@ export default function EvidenceInspector({ audit, result, records, selectedEvid
         </div>
       </div>
 
+      {/* Structured Policy / Transaction / Approval Evidence Card */}
       {inspectedRecord && (
         <div className="card">
-          <div className="panel-heading">
-            <h3>
-              Source Record: <code>{inspectedRecord.id}</code>
-            </h3>
-            <span className="mini-tag">{inspectedRecord.type}</span>
+          <div className="card__header">
+            <div>
+              <h2>Evidence Record Inspector</h2>
+              <p className="muted small">
+                Structured view of cited authoritative policy, transaction, and approval records.
+              </p>
+            </div>
+            {citedRecords.length > 1 && (
+              <div className="pill-row">
+                {citedRecords.map((rec) => (
+                  <button
+                    key={rec.id}
+                    type="button"
+                    className={`evidence-pill ${inspectedRecord.id === rec.id ? 'is-selected' : ''}`}
+                    onClick={() => onSelectEvidence && onSelectEvidence(rec.id)}
+                  >
+                    {rec.id}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          <pre className="json-preview">{JSON.stringify(inspectedRecord.data, null, 2)}</pre>
+          <StructuredRecordCard record={inspectedRecord} />
         </div>
       )}
 
+      {/* Pipeline Audit Metadata */}
       <div className="card">
-        <h2>Audit & Pipeline Trace</h2>
+        <h2>Audit Metadata</h2>
         <div className="audit-grid">
           <div className="audit-stat">
             <span className="meta-label">Extraction Source</span>
@@ -164,21 +206,6 @@ export default function EvidenceInspector({ audit, result, records, selectedEvid
             </code>
           </div>
         </div>
-
-        {ruleTrace.length > 0 && (
-          <div className="trace-list">
-            <h3>Deterministic Precedence Trace</h3>
-            <ol>
-              {ruleTrace.map((step, idx) => (
-                <li key={`step-${idx}`}>
-                  <code>{step.step}</code> → <strong>{step.result}</strong>
-                  {step.record_id ? ` (${step.record_id})` : ''}
-                  {step.approval_id ? ` (${step.approval_id})` : ''}
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
       </div>
     </section>
   );

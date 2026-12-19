@@ -7,6 +7,7 @@ import {
   fetchRecords,
 } from './api.js';
 import AppShell from './components/AppShell.jsx';
+import OverviewDashboard from './components/OverviewDashboard.jsx';
 import DecisionBadge from './components/DecisionBadge.jsx';
 import CaseSubmissionForm from './components/CaseSubmissionForm.jsx';
 import DecisionReview from './components/DecisionReview.jsx';
@@ -18,11 +19,13 @@ export default function App() {
   const [records, setRecords] = useState(null);
   const [cases, setCases] = useState([]);
   const [caseFilter, setCaseFilter] = useState('all');
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [lastPayload, setLastPayload] = useState(null);
   const [currentResult, setCurrentResult] = useState(null);
   const [currentAudit, setCurrentAudit] = useState(null);
   const [selectedEvidenceId, setSelectedEvidenceId] = useState(null);
@@ -40,6 +43,7 @@ export default function App() {
       setLoadError(err.message || 'Unable to connect to TrustDesk backend.');
     } finally {
       setIsRefreshing(false);
+      setIsInitialLoading(false);
     }
   }
 
@@ -74,6 +78,7 @@ export default function App() {
   }, [cases]);
 
   async function handleEvaluate(payload) {
+    setLastPayload(payload);
     setIsSubmitting(true);
     setSubmitError('');
     try {
@@ -89,6 +94,11 @@ export default function App() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function handleFilterQueue(filterKey) {
+    setCaseFilter(filterKey);
+    setActiveView('cases');
   }
 
   /**
@@ -173,128 +183,126 @@ export default function App() {
         ) : null
       }
     >
-      {loadError && (
-        <div className="alert alert--error" role="alert">
-          {loadError}
+      {loadError && activeView !== 'overview' && (
+        <div className="alert alert--error" role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <span>{loadError}</span>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={refreshOverview}>
+            Retry
+          </button>
         </div>
       )}
 
       {activeView === 'overview' && (
-        <div className="stack">
-          <section className="kpi-grid" aria-label="Case decision summary">
-            <div className="kpi-card">
-              <span className="kpi-card__label">Total Cases</span>
-              <strong className="kpi-card__value">{summaryCounts.total}</strong>
-            </div>
-            <div className="kpi-card kpi-card--approve">
-              <span className="kpi-card__label">Approve</span>
-              <strong className="kpi-card__value">{summaryCounts.approve}</strong>
-            </div>
-            <div className="kpi-card kpi-card--reject">
-              <span className="kpi-card__label">Reject</span>
-              <strong className="kpi-card__value">{summaryCounts.reject}</strong>
-            </div>
-            <div className="kpi-card kpi-card--request_info">
-              <span className="kpi-card__label">Request Info</span>
-              <strong className="kpi-card__value">{summaryCounts.request_info}</strong>
-            </div>
-            <div className="kpi-card kpi-card--escalate">
-              <span className="kpi-card__label">Escalate</span>
-              <strong className="kpi-card__value">{summaryCounts.escalate}</strong>
-            </div>
-          </section>
-
-          <section className="card">
-            <div className="card__header">
-              <div>
-                <h2>Recent Cases</h2>
-                <p className="muted small">
-                  Select a case to inspect its verdict or load it into the composer for explicit evaluation.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => setActiveView('cases')}
-              >
-                View Full Queue
-              </button>
-            </div>
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Case ID</th>
-                    <th>Decision</th>
-                    <th>Reason Code</th>
-                    <th>Customer Message</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {cases.slice(0, 6).map((c) => (
-                    <tr key={c.case_id}>
-                      <td>
-                        <code>{c.case_id}</code>
-                      </td>
-                      <td>
-                        <DecisionBadge decision={c.latest_evaluation?.decision} size="sm" />
-                      </td>
-                      <td>
-                        {c.latest_evaluation ? (
-                          <code className="mini-code">{c.latest_evaluation.reason_code}</code>
-                        ) : (
-                          <span className="muted small">Unevaluated</span>
-                        )}
-                      </td>
-                      <td className="msg-cell">{c.customer_message}</td>
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() => handleOpenCase(c.case_id)}
-                        >
-                          {c.latest_evaluation ? 'Inspect' : 'Open'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {cases.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="muted empty-cell">
-                        No cases loaded yet.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
+        <OverviewDashboard
+          cases={cases}
+          pairedGroups={pairedGroups}
+          summaryCounts={summaryCounts}
+          health={health}
+          isLoading={isInitialLoading}
+          loadError={loadError}
+          onRetry={refreshOverview}
+          onNavigate={setActiveView}
+          onFilterQueue={handleFilterQueue}
+          onOpenCase={handleOpenCase}
+        />
       )}
 
       {activeView === 'review' && (
-        <div className="stack">
-          <CaseSubmissionForm
-            onSubmit={handleEvaluate}
-            isSubmitting={isSubmitting}
-            error={submitError}
-            prefill={draftPrefill}
-          />
-          {currentResult && (
-            <>
-              <DecisionReview
-                result={currentResult}
-                onSelectEvidence={(id) => setSelectedEvidenceId(id)}
-              />
-              <EvidenceInspector
-                audit={currentAudit}
-                result={currentResult}
-                records={records}
-                selectedEvidenceId={selectedEvidenceId}
-              />
-            </>
-          )}
+        <div className="workbench">
+          <div className="workbench__composer">
+            <CaseSubmissionForm
+              onSubmit={handleEvaluate}
+              isSubmitting={isSubmitting}
+              error={submitError}
+              prefill={draftPrefill}
+            />
+          </div>
+
+          <div className="workbench__dossier">
+            {isSubmitting ? (
+              <div className="stack" aria-busy="true" aria-label="Running deterministic evaluation">
+                <section className="card">
+                  <div className="skeleton skeleton--xs" />
+                  <div className="skeleton skeleton--lg" />
+                  <div className="skeleton skeleton--row" />
+                </section>
+                <section className="card">
+                  <div className="skeleton skeleton--sm" />
+                  <div className="skeleton skeleton--bar" />
+                </section>
+                <div className="two-col">
+                  <section className="card">
+                    <div className="skeleton skeleton--sm" />
+                    <div className="skeleton skeleton--row" />
+                  </section>
+                  <section className="card">
+                    <div className="skeleton skeleton--sm" />
+                    <div className="skeleton skeleton--row" />
+                  </section>
+                </div>
+              </div>
+            ) : submitError && !currentResult ? (
+              <section className="card state-card--error" role="alert">
+                <h2>Evaluation failed</h2>
+                <p className="muted small">{submitError}</p>
+                {lastPayload && (
+                  <div>
+                    <button
+                      type="button"
+                      className="btn btn--primary btn--sm"
+                      onClick={() => handleEvaluate(lastPayload)}
+                    >
+                      Retry Evaluation
+                    </button>
+                  </div>
+                )}
+              </section>
+            ) : currentResult ? (
+              <>
+                <DecisionReview
+                  result={currentResult}
+                  selectedEvidenceId={selectedEvidenceId}
+                  onSelectEvidence={(id) => setSelectedEvidenceId(id)}
+                />
+                <EvidenceInspector
+                  audit={currentAudit}
+                  result={currentResult}
+                  records={records}
+                  selectedEvidenceId={selectedEvidenceId}
+                  onSelectEvidence={(id) => setSelectedEvidenceId(id)}
+                />
+              </>
+            ) : (
+              <section className="card dossier-empty">
+                <div>
+                  <p className="eyebrow">Decision Dossier</p>
+                  <h2>Ready to evaluate a customer request</h2>
+                </div>
+                <p className="muted small">
+                  Pick a scenario or paste a customer message on the left, then click{' '}
+                  <strong>Evaluate Request</strong> to inspect the deterministic verdict, precedence
+                  trace, and source evidence cards here.
+                </p>
+                <ol className="flow-steps">
+                  <li>
+                    <span className="flow-steps__num">01</span>
+                    <strong>Extract Claims</strong>
+                    <span className="muted small">All customer statements start unverified.</span>
+                  </li>
+                  <li>
+                    <span className="flow-steps__num">02</span>
+                    <strong>Verify Records</strong>
+                    <span className="muted small">Policies, ledgers &amp; approvals checked in full.</span>
+                  </li>
+                  <li>
+                    <span className="flow-steps__num">03</span>
+                    <strong>Emit Verdict</strong>
+                    <span className="muted small">Exact 6-field contract with traceable IDs.</span>
+                  </li>
+                </ol>
+              </section>
+            )}
+          </div>
         </div>
       )}
 

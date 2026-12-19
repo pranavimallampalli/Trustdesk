@@ -655,3 +655,42 @@ After every significant implementation task, append a new entry below recording:
 - **Outcome & Verification `[Summary]`:**
   - `npm --prefix client run build` -> **PASSED** (built in 605ms; 38 modules; zero warnings; zero server or env files modified; zero new dependencies added).
   - Not deployed yet (awaiting completion of Stages 2–5).
+
+---
+
+### Entry 14 — Frontend Redesign Stage 2: Overview Dashboard & Split-Pane Evaluate Workbench
+- **Phase:** Frontend Redesign — Stage 2
+- **Date:** 2026-12-19
+- **Prompt `[Verbatim]`:**
+  ```text
+  Proceed with Stage 2 only.
+
+  Redesign the Dashboard Overview and Evaluate Workbench using the approved Precision Desk direction with warm editorial touches.
+
+  Requirements:
+  1. Dashboard: meaningful KPI cards, recent activity, decision distribution, system status, and clear navigation into active work.
+  2. Evaluate Workbench: split-pane desktop layout with case submission on the left and a decision dossier on the right.
+  3. Add a horizontal deterministic decision-precedence stepper showing the evaluation stages and their outcomes.
+  4. Replace raw JSON source displays with structured policy, transaction, and manager approval evidence cards.
+  5. Add polished skeleton, loading, empty, and error states with retry actions.
+  6. Preserve every existing API contract and backend behavior.
+  7. Keep all existing evaluation functionality working.
+  8. Ensure responsive mobile behavior and accessible interactions.
+  9. Use existing design tokens and components. Avoid unnecessary dependencies.
+  10. Do not deploy or push yet.
+
+  Work in small, meaningful changes. Run the frontend build and relevant regression checks. Update PROMPTS.md with the genuine Stage 2 implementation history. Commit Stage 2 separately.
+
+  Stop after Stage 2 and report the commit, build result, changed files, and any remaining issues.
+  ```
+- **Changes `[Summary]`:**
+  - Added `client/src/components/OverviewDashboard.jsx`: 4 clickable decision KPI cards with percentage shares, proportional horizontal decision distribution strip, recent activity feed, paired deception highlights, guardrails/system status card, plus loading skeletons, empty state, and retryable error state.
+  - Added `client/src/components/PrecedenceStepper.jsx`: 7-stage horizontal deterministic precedence stepper mapped directly to `decisionEngine.js` `rule_trace` (`Conflicts → Integrity → Register → Inputs → Order → Approval → Policy`).
+  - Added `client/src/components/StructuredRecordCard.jsx`: editorial structured cards for `Policy`, `Transaction`, and `Approval` records replacing default raw JSON dumps (with optional raw JSON toggle).
+  - Redesigned `client/src/components/CaseSubmissionForm.jsx` into a sticky split-pane composer with grouped scenario picker (including cross-order borrowed approval case), live character counter, inline validation, and explicit submission.
+  - Refined `client/src/components/DecisionReview.jsx` and `client/src/components/EvidenceInspector.jsx` into a cohesive decision dossier with selected-citation highlighting, `PrecedenceStepper`, verified-vs-unverified separation, and structured record cards.
+  - Added `client/src/styles/workbench.css` and wired Stage 2 views and skeleton/empty/error states into `client/src/App.jsx` and `client/src/main.jsx`.
+- **Outcome & Verification `[Summary]`:**
+  - `npm --prefix client run build` -> **PASSED** (680ms; 42 modules; zero warnings; zero new deps; `0` secret matches in `client/dist`).
+  - Backend regression checks (`phase1-check`, `phase3-check`, `phase5-e2e-check`, `phase6-audit-check`) -> **PASSED**.
+  - Zero server/env/deployment changes; not pushed or deployed.
