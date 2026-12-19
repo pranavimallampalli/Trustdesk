@@ -4,7 +4,6 @@ import {
   CloseIcon,
   EvaluateIcon,
   MenuIcon,
-  OverviewIcon,
   PairsIcon,
   QueueIcon,
   RecordsIcon,
@@ -12,24 +11,15 @@ import {
 } from './Icons.jsx';
 
 const NAV_ITEMS = [
-  { id: 'overview', label: 'Overview', icon: OverviewIcon },
+  { id: 'cases', label: 'Cases', icon: QueueIcon },
   { id: 'review', label: 'Evaluate Workbench', icon: EvaluateIcon },
-  { id: 'cases', label: 'Case Queue', icon: QueueIcon },
   { id: 'pairs', label: 'Paired Cases', icon: PairsIcon },
   { id: 'records', label: 'Reference Records', icon: RecordsIcon },
 ];
 
 const VIEW_META = {
-  overview: {
-    title: 'Trust Overview',
-    subtitle: 'Policy-grounded evaluation activity and decision health.',
-  },
-  review: {
-    title: 'Evaluate Workbench',
-    subtitle: 'Separate untrusted customer claims from authoritative records.',
-  },
   cases: {
-    title: 'Case Queue',
+    title: 'Cases',
     subtitle: 'Search, filter, and inspect evaluated customer requests.',
   },
   pairs: {
@@ -85,7 +75,7 @@ export default function AppShell({
     setMobileNavOpen(false);
   }
 
-  const meta = VIEW_META[activeView] || VIEW_META.review;
+  const meta = VIEW_META[activeView] || VIEW_META.cases;
   const isHealthy = health?.status === 'ok';
 
   return (

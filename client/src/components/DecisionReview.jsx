@@ -22,7 +22,7 @@ export default function DecisionReview({
 
   const formattedTs = formatDecisionTimestamp(decisionTimestamp);
 
-  const exactContract = {
+  const decisionPayload = {
     case_id: result.case_id,
     decision: result.decision,
     reason_code: result.reason_code,
@@ -33,7 +33,7 @@ export default function DecisionReview({
 
   async function handleCopyJson() {
     try {
-      await navigator.clipboard.writeText(JSON.stringify(exactContract, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify(decisionPayload, null, 2));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -128,7 +128,7 @@ export default function DecisionReview({
             className="btn btn--ghost btn--sm"
             onClick={() => setShowJson((v) => !v)}
           >
-            {showJson ? 'Hide 6-Field Contract JSON' : 'View 6-Field Contract JSON'}
+            {showJson ? 'Hide Decision JSON' : 'View Decision JSON'}
           </button>
           <button
             type="button"
@@ -141,7 +141,7 @@ export default function DecisionReview({
         </div>
 
         {showJson && (
-          <pre className="json-preview">{JSON.stringify(exactContract, null, 2)}</pre>
+          <pre className="json-preview">{JSON.stringify(decisionPayload, null, 2)}</pre>
         )}
       </div>
     </section>

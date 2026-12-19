@@ -836,3 +836,34 @@ After every significant implementation task, append a new entry below recording:
   - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
   - Local preview server (`http://localhost:4173`) verified serving updated bundle (`index-CrMLyt48.js`) with `/api/health` OK.
   - **Status:** Committed separately on `main`; **not pushed and not deployed** per instruction.
+
+---
+
+### Entry 20 — Design Review Immediate Trust & Structural Fixes (`redesign-review`)
+- **Phase:** Post-Review Frontend Hardening (Task 1)
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  Implement the immediate trust and structural fixes on branch redesign-review:
+  1. Processing trace: inspect backend rule_trace ({step, result}) and render real fields instead of stage_N / checked.
+  2. Audit honesty: stop hardcoding degraded: false, stripped_forbidden_fields: [], record_anomalies: [] for persisted evaluations; show "Not recorded" when unpersisted while preserving genuine fresh values.
+  3. Cases as default: make Cases the default landing view, remove Overview from primary navigation, keep OverviewDashboard files intact.
+  4. Customer text integrity: remove order-ID hint appending to customer messages; never alter submitted customer statements.
+  5. UI copy: remove "6-Field Contract JSON" / "Exact 6-field contract" wording and replace with reviewer-facing language.
+  No backend modifications, DB migrations, new deps, deployment, or push to main. Commit once, update PROMPTS.md, run build and all six regression suites.
+  ```
+- **Backend Verification Notes `[Summary]`:**
+  - `server/src/services/decisionEngine.js` emits `rule_trace` entries shaped as `{ step, result }` with optional `fields`, `record_id`, or `approval_id` — no `stage`, `rule`, `outcome`, `status`, or `detail` keys exist.
+  - `server/src/services/evaluator.js` trims leading/trailing whitespace only (`String(input.customer_message || '').trim()`) before calling `extractCustomerClaims` and stores verbatim via `caseRepo.upsertCase` in `cases.customer_message`.
+- **Changes `[Summary]`:**
+  - `client/src/components/EvidenceInspector.jsx`: Updated Processing Trace to render `entry.step`, `entry.result`, and optional `record_id` / `approval_id` / `fields` in exact backend order; updated Technical Audit Details to display `"Not recorded"` for unpersisted fields (`extraction.source`, `provider/model`, `degraded`, `stripped_forbidden_fields`, `record_anomalies`, `explanation_fallback_reason` on persisted snapshots) while preserving confirmed values from fresh evaluations.
+  - `client/src/App.jsx`: Stopped fabricating `degraded: false`, `stripped_forbidden_fields: []`, and `record_anomalies: []` (set to `null` with `is_persisted: true` for persisted evaluations); changed default `activeView` to `'cases'`; replaced `"Exact 6-field contract with traceable IDs."` with `"Structured decision record with traceable evidence IDs."`.
+  - `client/src/components/AppShell.jsx`: Removed `Overview` from primary `NAV_ITEMS` and renamed `Case Queue` nav/header title to `Cases` (`OverviewDashboard.jsx` preserved untouched).
+  - `client/src/components/CaseSubmissionForm.jsx`: Removed `orderIdHint` input and message-appending mutation; submits trimmed customer message verbatim; balanced metadata inputs into two 2-column rows.
+  - `client/src/components/DecisionReview.jsx`: Replaced `"View/Hide 6-Field Contract JSON"` with `"View/Hide Decision JSON"`.
+- **Outcome & Verification `[Summary]`:**
+  - `npm --prefix client run build` -> **PASSED** (`729ms`, 48 modules; CSS `59.70 kB`, JS `292.79 kB`).
+  - Secret scan (`client/src`, `client/dist`) -> **PASSED** (`SECRET_SCAN_CLEAN`).
+  - Backend/config immutability (`git diff --stat 899d945 -- server/ api/ vercel.json .env.example`) -> **CLEAN** (zero changes).
+  - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
+  - **Status:** Committed on `redesign-review` (one focused commit); **not pushed to `main` and not deployed**. Reconciliation ledger intentionally deferred.

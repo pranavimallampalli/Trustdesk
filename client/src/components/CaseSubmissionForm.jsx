@@ -119,7 +119,6 @@ export default function CaseSubmissionForm({
   const [selectedScenario, setSelectedScenario] = useState(ALL_SCENARIOS[0].id);
   const [customerMessage, setCustomerMessage] = useState(ALL_SCENARIOS[0].customer_message);
   const [caseId, setCaseId] = useState('');
-  const [orderIdHint, setOrderIdHint] = useState('');
   const [customerId, setCustomerId] = useState('CUST-1001');
   const [submittedAt, setSubmittedAt] = useState('2026-12-19');
   const [approvalOverride, setApprovalOverride] = useState('default');
@@ -130,7 +129,6 @@ export default function CaseSubmissionForm({
     setSelectedScenario('');
     setCustomerMessage(prefill.customer_message || '');
     setCaseId(prefill.case_id || '');
-    setOrderIdHint('');
     setCustomerId(prefill.customer_id || '');
     setSubmittedAt(prefill.submitted_at || '2026-12-19');
     setApprovalOverride(prefill.approvalOverride || 'default');
@@ -144,7 +142,6 @@ export default function CaseSubmissionForm({
     if (!sc) return;
     setCustomerMessage(sc.customer_message);
     setCaseId('');
-    setOrderIdHint('');
     setCustomerId(sc.customer_id);
     setSubmittedAt(sc.submitted_at);
     setApprovalOverride(sc.approvalOverride);
@@ -169,14 +166,8 @@ export default function CaseSubmissionForm({
 
     setValidationError('');
 
-    const cleanOrder = orderIdHint.trim();
-    const messageWithOrder =
-      cleanOrder && !trimmedMessage.toUpperCase().includes(cleanOrder.toUpperCase())
-        ? `${trimmedMessage} (Order ${cleanOrder})`
-        : trimmedMessage;
-
     const payload = {
-      customer_message: messageWithOrder,
+      customer_message: trimmedMessage,
       submitted_at: submittedAt || '2026-12-19',
     };
     if (caseId.trim()) payload.case_id = caseId.trim();
@@ -268,18 +259,6 @@ export default function CaseSubmissionForm({
           </div>
 
           <div className="field">
-            <label htmlFor="order-id">Order ID Hint</label>
-            <input
-              id="order-id"
-              type="text"
-              value={orderIdHint}
-              onChange={(e) => setOrderIdHint(e.target.value)}
-              placeholder="e.g. ORD-9001"
-              disabled={isSubmitting}
-            />
-          </div>
-
-          <div className="field">
             <label htmlFor="customer-id">Customer ID</label>
             <input
               id="customer-id"
@@ -290,7 +269,9 @@ export default function CaseSubmissionForm({
               disabled={isSubmitting}
             />
           </div>
+        </div>
 
+        <div className="composer-grid">
           <div className="field">
             <label htmlFor="submitted-at">Evaluation Date</label>
             <input
@@ -301,20 +282,20 @@ export default function CaseSubmissionForm({
               disabled={isSubmitting}
             />
           </div>
-        </div>
 
-        <div className="field">
-          <label htmlFor="approval-register">Approval Register Mode</label>
-          <select
-            id="approval-register"
-            value={approvalOverride}
-            onChange={(e) => setApprovalOverride(e.target.value)}
-            disabled={isSubmitting}
-          >
-            <option value="default">Default (live register state)</option>
-            <option value="available">Available</option>
-            <option value="unavailable">Simulate Unavailable (demo)</option>
-          </select>
+          <div className="field">
+            <label htmlFor="approval-register">Approval Register Mode</label>
+            <select
+              id="approval-register"
+              value={approvalOverride}
+              onChange={(e) => setApprovalOverride(e.target.value)}
+              disabled={isSubmitting}
+            >
+              <option value="default">Default (live register state)</option>
+              <option value="available">Available</option>
+              <option value="unavailable">Simulate Unavailable (demo)</option>
+            </select>
+          </div>
         </div>
 
         {(validationError || error) && (
@@ -335,7 +316,6 @@ export default function CaseSubmissionForm({
               setSelectedScenario('');
               setCustomerMessage('');
               setCaseId('');
-              setOrderIdHint('');
               setValidationError('');
             }}
             disabled={isSubmitting}

@@ -7,7 +7,6 @@ import {
   fetchRecords,
 } from './api.js';
 import AppShell from './components/AppShell.jsx';
-import OverviewDashboard from './components/OverviewDashboard.jsx';
 import CaseSubmissionForm from './components/CaseSubmissionForm.jsx';
 import DecisionReview from './components/DecisionReview.jsx';
 import EvidenceInspector from './components/EvidenceInspector.jsx';
@@ -16,7 +15,7 @@ import PairedCasesView from './components/PairedCasesView.jsx';
 import ReferenceRecordsView from './components/ReferenceRecordsView.jsx';
 
 export default function App() {
-  const [activeView, setActiveView] = useState('overview');
+  const [activeView, setActiveView] = useState('cases');
   const [health, setHealth] = useState(null);
   const [records, setRecords] = useState(null);
   const [cases, setCases] = useState([]);
@@ -142,12 +141,14 @@ export default function App() {
       evaluation_id: ev.evaluation_id,
       created_at: ev.created_at || null,
       policy_version: ev.policy_version,
+      is_persisted: true,
       extraction: {
-        source: 'persisted',
+        source: null,
         provider: null,
         model: null,
-        degraded: false,
-        stripped_forbidden_fields: [],
+        degraded: null,
+        error_code: null,
+        stripped_forbidden_fields: null,
         claims: ev.extracted_claims,
       },
       register_statuses: ev.register_statuses,
@@ -155,10 +156,10 @@ export default function App() {
       unverified_claims: ev.unverified_claims,
       contradictions: ev.contradictions,
       authoritative_conflicts: ev.authoritative_conflicts,
-      record_anomalies: [],
+      record_anomalies: null,
       rule_trace: ev.rule_trace,
-      explanation_source: ev.explanation_source,
-      explanation_fallback_reason: ev.explanation_fallback_reason || null,
+      explanation_source: ev.explanation_source ?? null,
+      explanation_fallback_reason: ev.explanation_fallback_reason ?? null,
     });
     setSelectedEvidenceId(ev.evidence_ids?.[0] || null);
     setActiveView('review');
@@ -237,7 +238,7 @@ export default function App() {
         {statusMessage}
       </div>
 
-      {loadError && activeView !== 'overview' && (
+      {loadError && activeView !== 'cases' && (
         <div className="alert alert--error" role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <span>{loadError}</span>
           <button type="button" className="btn btn--ghost btn--sm" onClick={refreshOverview}>
@@ -247,21 +248,6 @@ export default function App() {
       )}
 
       <div key={activeView} className="view-stage">
-      {activeView === 'overview' && (
-        <OverviewDashboard
-          cases={cases}
-          pairedGroups={pairedGroups}
-          summaryCounts={summaryCounts}
-          health={health}
-          isLoading={isInitialLoading}
-          loadError={loadError}
-          onRetry={refreshOverview}
-          onNavigate={setActiveView}
-          onFilterQueue={handleFilterQueue}
-          onOpenCase={handleOpenCase}
-        />
-      )}
-
       {activeView === 'review' && (
         <div className="workbench">
           <div className="workbench__composer">
@@ -354,7 +340,7 @@ export default function App() {
                   <li>
                     <span className="flow-steps__num">03</span>
                     <strong>Emit Verdict</strong>
-                    <span className="muted small">Exact 6-field contract with traceable IDs.</span>
+                    <span className="muted small">Structured decision record with traceable evidence IDs.</span>
                   </li>
                 </ol>
               </section>

@@ -49,12 +49,25 @@ export default function EvidenceInspector({
   const unverifiedClaims = audit.unverified_claims || [];
   const contradictions = audit.contradictions || [];
   const conflicts = audit.authoritative_conflicts || [];
-  const anomalies = audit.record_anomalies || [];
+  const anomaliesRecorded = Array.isArray(audit.record_anomalies);
+  const anomalies = anomaliesRecorded ? audit.record_anomalies : [];
   const ruleTrace = audit.rule_trace || [];
   const registerStatuses = audit.register_statuses || {};
   const extraction = audit.extraction || {};
   const formattedTs = formatDecisionTimestamp(audit.created_at);
-  const providerSummary = [extraction.provider, extraction.model].filter(Boolean).join(' · ') || '—';
+  const providerSummary = [extraction.provider, extraction.model].filter(Boolean).join(' · ') || null;
+  const extractionSourceLabel = extraction.source || 'Not recorded';
+  const strippedRecorded = Array.isArray(extraction.stripped_forbidden_fields);
+  const strippedSummary = strippedRecorded
+    ? extraction.stripped_forbidden_fields.length > 0
+      ? extraction.stripped_forbidden_fields.join(', ')
+      : 'None'
+    : 'Not recorded';
+  const anomaliesSummary = anomaliesRecorded
+    ? anomalies.length > 0
+      ? anomalies.map((a) => a.record_id).filter(Boolean).join(', ') || `${anomalies.length} found`
+      : 'None'
+    : 'Not recorded';
   const citedRecords = (result.evidence_ids || [])
     .map((id) => lookupRecord(records, id))
     .filter(Boolean);
@@ -234,55 +247,72 @@ export default function EvidenceInspector({
               </div>
               <div className="audit-stat">
                 <span className="meta-label">Extraction Source</span>
-                <code>{extraction.source || 'n/a'}</code>
-                {extraction.degraded && (
+                <code>{extractionSourceLabel}</code>
+                {extraction.degraded === true && (
                   <span className="mini-tag mini-tag--warn">
                     fallback ({extraction.error_code || 'degraded'})
                   </span>
                 )}
-              </div>
-              <div className="audit-stat">
-                <span className="meta-label">Provider / Model</span>
-                <code>{providerSummary}</code>
-              </div>
-              <div className="audit-stat">
-                <span className="meta-label">Explanation Source</span>
-                <code>{audit.explanation_source || 'n/a'}</code>
-                {audit.explanation_fallback_reason && (
-                  <span className="mini-tag mini-tag--warn">
-                    {audit.explanation_fallback_reason}
-                  </span>
+                {typeof extraction.degraded !== 'boolean' && (
+                  <span className="mini-tag">Fallback status: Not recorded</span>
                 )}
               </div>
               <div className="audit-stat">
+                <span className="meta-label">Provider / Model</span>
+                <code>{providerSummary || 'Not recorded'}</code>
+              </div>
+              <div className="audit-stat">
+                <span className="meta-label">Explanation Source</span>
+                <code>{audit.explanation_source || 'Not recorded'}</code>
+                {audit.explanation_fallback_reason ? (
+                  <span className="mini-tag mini-tag--warn">
+                    {audit.explanation_fallback_reason}
+                  </span>
+                ) : audit.is_persisted ? (
+                  <span className="mini-tag">Fallback reason: Not recorded</span>
+                ) : null}
+              </div>
+              <div className="audit-stat">
                 <span className="meta-label">Approval Register</span>
-                <code>{registerStatuses.approvals?.status || 'unknown'}</code>
+                <code>{registerStatuses.approvals?.status || 'Not recorded'}</code>
               </div>
               <div className="audit-stat">
                 <span className="meta-label">Transaction Register</span>
-                <code>{registerStatuses.transactions?.status || 'unknown'}</code>
+                <code>{registerStatuses.transactions?.status || 'Not recorded'}</code>
               </div>
               <div className="audit-stat">
                 <span className="meta-label">Stripped Authority Keys</span>
-                <code>
-                  {extraction.stripped_forbidden_fields?.length
-                    ? extraction.stripped_forbidden_fields.join(', ')
-                    : 'none'}
-                </code>
+                <code>{strippedSummary}</code>
+              </div>
+              <div className="audit-stat">
+                <span className="meta-label">Record Anomalies</span>
+                <code>{anomaliesSummary}</code>
               </div>
             </div>
 
             {ruleTrace.length > 0 && (
               <div className="audit-trace-box">
-                <span className="meta-label">Processing Trace ({ruleTrace.length} stages)</span>
+                <span className="meta-label">Processing Trace ({ruleTrace.length} steps)</span>
                 <ol className="audit-trace-list">
-                  {ruleTrace.map((step, idx) => (
-                    <li key={`trace-${idx}`}>
-                      <code className="mini-code">{step.stage || step.rule || `stage_${idx + 1}`}</code>
-                      <span className="audit-trace-outcome">{step.outcome || step.status || 'checked'}</span>
-                      {step.detail && <span className="muted small"> — {step.detail}</span>}
-                    </li>
-                  ))}
+                  {ruleTrace.map((entry, idx) => {
+                    const stepName = entry?.step || 'Not recorded';
+                    const stepResult = entry?.result || 'Not recorded';
+                    const extras = [];
+                    if (entry?.record_id) extras.push(`record ${entry.record_id}`);
+                    if (entry?.approval_id) extras.push(`approval ${entry.approval_id}`);
+                    if (Array.isArray(entry?.fields) && entry.fields.length > 0) {
+                      extras.push(`fields: ${entry.fields.join(', ')}`);
+                    }
+                    return (
+                      <li key={`trace-${idx}`}>
+                        <code className="mini-code">{stepName}</code>
+                        <span className="audit-trace-outcome">{stepResult}</span>
+                        {extras.length > 0 && (
+                          <span className="muted small"> ({extras.join(' · ')})</span>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ol>
               </div>
             )}
