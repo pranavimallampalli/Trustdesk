@@ -12,26 +12,33 @@ const iconProps = {
   'aria-hidden': 'true',
 };
 
-/** Distinctive TrustDesk geometric seal mark (verified shield + ledger bar) */
-export function BrandMark({ size = 32 }) {
+/** Distinctive TrustDesk architectural crest (navy medallion, ivory shield, antique-gold check) */
+export function BrandMark({ size = 34 }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 36 36"
+      viewBox="0 0 40 40"
       fill="none"
       aria-hidden="true"
     >
-      <rect width="36" height="36" rx="9" fill="#141B26" />
+      <rect width="40" height="40" rx="9" fill="#162742" stroke="#CFA95F" strokeOpacity="0.45" strokeWidth="1" />
       <path
-        d="M18 7.5L26.5 11.2V17.4C26.5 22.7 22.8 26.8 18 28.5C13.2 26.8 9.5 22.7 9.5 17.4V11.2L18 7.5Z"
-        stroke="#F4F6F9"
-        strokeWidth="1.7"
+        d="M20 7.5L30 11.8V19.3C30 25.5 25.7 30.2 20 32.5C14.3 30.2 10 25.5 10 19.3V11.8L20 7.5Z"
+        stroke="#F6F3EC"
+        strokeWidth="1.5"
         strokeLinejoin="round"
       />
       <path
-        d="M14.3 18.1L16.9 20.7L22 15.3"
-        stroke="#8BB4F8"
+        d="M20 11.2L26.8 14.1V19.2C26.8 23.6 23.8 27 20 28.6C16.2 27 13.2 23.6 13.2 19.2V14.1L20 11.2Z"
+        fill="#0E1929"
+        stroke="#CFA95F"
+        strokeOpacity="0.55"
+        strokeWidth="0.9"
+      />
+      <path
+        d="M16.1 19.9L18.9 22.7L24.2 17"
+        stroke="#CFA95F"
         strokeWidth="1.9"
         strokeLinecap="round"
         strokeLinejoin="round"

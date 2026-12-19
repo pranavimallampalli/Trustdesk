@@ -768,3 +768,39 @@ After every significant implementation task, append a new entry below recording:
   - **Phase 5 Live Verification:** `GET /` `200` (updated title & fonts), `GET /api/health` `200`, `GET /api/records` `200` (`4` policies, `11` transactions, `3` approvals, `22` persisted cases), live `POST /api/evaluate` passed all 4 outcomes (`approve`, `reject`, `request_info`, `escalate`) with live `llm:gemini`, and `GET /api/cases/REL-S5-ESCALATE` confirmed Turso persistence.
   - **Browser QA Note:** Interactive Chrome DevTools QA could not connect (`DevToolsActivePort` missing) and is honestly reported as not executed; manual browser check recommended.
   - **Phase 6 Docs:** Updated `README.md`, `.planning/STATE.md`, and `PROMPTS.md` (committed separately as docs-only commit and pushed to `origin/main`).
+
+---
+
+### Entry 18 — Visual Quality Upgrade v2: Editorial Fintech × Investigation Desk
+- **Phase:** Frontend Visual Upgrade v2 (Pre-Deployment)
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  I want a substantial visual quality upgrade to TrustDesk.
+  NEW VISUAL DIRECTION: Premium editorial fintech meets sophisticated enterprise investigation software.
+  - Warm ivory and rich navy foundations. Muted cobalt and restrained antique-gold accents.
+  - Beautiful typography with strong hierarchy, richer visual composition, refined surfaces, depth, and inline data visualization.
+  - Redesign: Overview Dashboard, Evaluate Workbench, Case Queue & detail drawer, Paired Cases comparison, Reference Records.
+  - Do not modify backend code, API contracts, or environment variables. Do not add unnecessary dependencies.
+  - Capture screenshots if browser tooling is available. Run production build and Phase 1–6 backend suites.
+  - Update PROMPTS.md honestly, commit separately, and stop before deployment.
+  ```
+- **Visual Weaknesses Identified in v1 `[Summary]`:**
+  - Flat cool-gray uniform shell with low contrast between navigation chrome, hero context, and working cards.
+  - Overview lacked an authoritative visual anchor and proportional ring visualization immediately upon opening.
+  - Decision Dossier and Paired Cases shared similar generic white-box framing rather than reading as distinct official dossiers and side-by-side deception exhibits.
+- **Changes `[Summary]`:**
+  - `client/index.html` & `client/src/styles/tokens.css`: Added `Newsreader` display serif alongside `Inter` and `IBM Plex Mono`; replaced palette with warm ivory canvas (`#f7f4ee`), paper surfaces (`#fdfcf9`), rich midnight navy (`#0b1422`–`#162742`), muted cobalt (`#244b8a`), antique gold (`#b08a42` / `#cfa95f`), and print-inspired deep semantic decision tones.
+  - `client/src/components/Icons.jsx` & `client/src/styles/base.css`: Upgraded `BrandMark` to an architectural navy medallion with antique-gold crest; transformed sidebar into rich midnight navy with gold active hairline and serif wordmark; warm ivory frosted topbar with serif `.page-title`.
+  - `client/src/components/OverviewDashboard.jsx`: Rebuilt around a midnight-navy **Executive Masthead** featuring an inline SVG `OutcomeDonut` ring gauge with interactive filter legend, coverage/exception metrics, 4 editorial KPI ledgers with `.kpi-meter` bars, numbered `01 · Investigation Ledger` feed, `02 · Deception Exhibits`, and gold-tinted `03 · System Integrity` card.
+  - `client/src/components/DecisionReview.jsx`: Upgraded into an official **Decision Dossier** with midnight-navy verdict masthead, antique-gold kicker rule, circular citation seal, translucent dark-mode semantic badges, and serif lead explanation.
+  - `client/src/components/PairedCasesView.jsx`: Rebuilt into a navy **Exhibit Banner** + **Exhibit Comparison Plates** (`Exhibit A` | vertical `VS` spine | `Exhibit B`) with highlighted gold `.pair-ev.is-diff` rows and `Key Difference` flags.
+  - `client/src/components/ReferenceRecordsView.jsx` & `client/src/components/CaseSubmissionForm.jsx`: Added numbered archival headers (`01 Official Policies`, `02 Transaction Ledger`, `03 Manager Approval Register`), elevated midnight-navy slide-over case drawer header, and gold-accented request composer eyebrow.
+  - `client/src/styles/editorial.css` & `client/src/main.jsx`: Added complete v2 stylesheet (zero extra dependencies, responsive breakpoints at `1040px` / `640px`, full `prefers-reduced-motion` support).
+- **Outcome & Verification `[Summary]`:**
+  - `npm --prefix client run build` -> **PASSED** (`693ms`, 48 modules; CSS `56.93 kB` / `10.19 kB` gzip; JS `297.56 kB` / `87.68 kB` gzip).
+  - Secret scan across `client/src` and `client/dist` -> **PASSED** (`SECRET_SCAN_CLEAN`).
+  - Backend immutability (`git diff --stat f3e1aac -- server/ api/ vercel.json .env.example`) -> **CLEAN** (zero changes).
+  - All 6 backend suites (`phase1-check`, `phase2-check`, `phase3-check`, `phase4-check`, `phase5-e2e-check`, `phase6-audit-check`) -> **PASSED**.
+  - **Browser Screenshots Note:** Not captured — Chrome DevTools MCP previously reported `DevToolsActivePort` ENOENT (`C:\Users\Pranavi\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`), so automated screenshots could not run. Manual visual review recommended before pushing/deploying.
+  - **Status:** Committed separately on `main`; **not pushed and not deployed** per instruction.

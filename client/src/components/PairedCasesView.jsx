@@ -88,30 +88,45 @@ export default function PairedCasesView({
   }
 
   return (
-    <div className="stack">
-      <section className="card pair-intro">
-        <h2>Why Paired Cases Matter</h2>
-        <p className="muted small">
-          Each pair presents near-identical persuasive customer wording. TrustDesk produces
-          different, deterministic outcomes strictly because the underlying verified transactions,
-          approval records, or register availability differ.
-        </p>
+    <div className="stack-lg">
+      {/* Editorial Navy Header Plate for Paired Exhibits */}
+      <section className="exhibit-banner">
+        <div>
+          <div className="exec-kicker">
+            <span className="gold-rule" aria-hidden="true" />
+            <span>Controlled Comparison Exhibits</span>
+          </div>
+          <h2 className="exhibit-banner__title">
+            Identical narratives. Opposing verified evidence. Divergent verdicts.
+          </h2>
+          <p className="exec-subcopy">
+            Each exhibit pair tests whether TrustDesk ignores persuasive wording and anchors its
+            outcome solely in authoritative transactions, approval records, and register health.
+          </p>
+        </div>
+        <div className="exhibit-banner__badge">
+          <span className="exhibit-banner__num">{pairedGroups.length}</span>
+          <span className="exhibit-banner__lbl">Exhibit Pairs</span>
+        </div>
       </section>
 
-      {pairedGroups.map(([groupId, items]) => {
+      {pairedGroups.map(([groupId, items], groupIdx) => {
         const summaries = items.map((item) => ({
           item,
           ev: summarizeBackendEvidence(item, records),
         }));
         const diffs =
           summaries.length >= 2 ? findDifferingKeys(summaries[0].ev, summaries[1].ev) : [];
+        const hasTwo = summaries.length === 2;
 
         return (
-          <section key={groupId} className="card pair-group">
-            <div className="card__header">
+          <section key={groupId} className="exhibit-plate">
+            <div className="exhibit-plate__head">
               <div>
-                <p className="eyebrow">Paired Scenario Group</p>
-                <h2>
+                <p className="eyebrow eyebrow--gold">
+                  Exhibit {String(groupIdx + 1).padStart(2, '0')} · Comparative Case File
+                </p>
+                <h2 className="exhibit-plate__title">
                   <code className="mono">{groupId}</code>
                 </h2>
               </div>
@@ -120,86 +135,98 @@ export default function PairedCasesView({
                   .filter((d) => d !== 'order_ref')
                   .map((d) => (
                     <span key={d} className="diff-chip">
-                      Differs on: {d.replace(/_/g, ' ')}
+                      Diverges on: {d.replace(/_/g, ' ')}
                     </span>
                   ))}
               </div>
             </div>
 
-            <div className="two-col">
-              {summaries.map(({ item, ev }) => {
+            <div className={hasTwo ? 'exhibit-split' : 'two-col'}>
+              {summaries.map(({ item, ev }, sideIdx) => {
                 const evaluation = item.latest_evaluation;
                 const txnDiff = diffs.includes('transaction_evidence');
                 const aprDiff =
                   diffs.includes('approval_records') ||
                   diffs.includes('approval_register_status');
+                const label = sideIdx === 0 ? 'Exhibit A' : sideIdx === 1 ? 'Exhibit B' : `Exhibit ${sideIdx + 1}`;
 
                 return (
-                  <article
-                    key={item.case_id}
-                    className={`pair-panel ${
-                      evaluation ? `pair-panel--${evaluation.decision}` : ''
-                    }`}
-                  >
-                    <div className="pair-panel__head">
-                      <div>
-                        <code className="queue-row__case-id">{item.case_id}</code>
-                        {item.scenario_type && (
-                          <span className="pair-panel__type">
-                            {item.scenario_type.replace(/_/g, ' ')}
-                          </span>
-                        )}
+                  <React.Fragment key={item.case_id}>
+                    {hasTwo && sideIdx === 1 && (
+                      <div className="exhibit-spine" aria-hidden="true">
+                        <span className="exhibit-spine__line" />
+                        <span className="exhibit-spine__badge">VS</span>
+                        <span className="exhibit-spine__line" />
                       </div>
-                      <DecisionBadge decision={evaluation?.decision} size="sm" />
-                    </div>
-
-                    <div className="pair-panel__block">
-                      <span className="meta-label">Customer Message (Untrusted)</span>
-                      <p className="small muted">{item.customer_message}</p>
-                    </div>
-
-                    <div className="pair-evidence-grid">
-                      <div className={`pair-ev ${txnDiff ? 'is-diff' : ''}`}>
-                        <span className="pair-ev__label">
-                          Transaction Record {ev.orderRef ? `(${ev.orderRef})` : ''}
-                        </span>
-                        <span className="pair-ev__val">{ev.txnState}</span>
-                      </div>
-
-                      <div className={`pair-ev ${aprDiff ? 'is-diff' : ''}`}>
-                        <span className="pair-ev__label">
-                          Approval Register ({ev.regStatus})
-                        </span>
-                        <span className="pair-ev__val">{ev.approvalState}</span>
-                      </div>
-                    </div>
-
-                    {evaluation ? (
-                      <div className="pair-panel__outcome">
-                        <div>
-                          <span className="meta-label">Reason Code</span>
-                          <code className="mini-code">{evaluation.reason_code}</code>
-                        </div>
-                        <p className="small editorial-prose">
-                          {evaluation.reviewer_explanation}
-                        </p>
-                      </div>
-                    ) : (
-                      <p className="muted small empty-note">
-                        Pending — click below to open in workbench and evaluate explicitly.
-                      </p>
                     )}
+                    <article
+                      className={`pair-panel ${
+                        evaluation ? `pair-panel--${evaluation.decision}` : ''
+                      }`}
+                    >
+                      <div className="pair-panel__head">
+                        <div>
+                          <span className="exhibit-tag">{label}</span>
+                          <code className="queue-row__case-id">{item.case_id}</code>
+                          {item.scenario_type && (
+                            <span className="pair-panel__type">
+                              {item.scenario_type.replace(/_/g, ' ')}
+                            </span>
+                          )}
+                        </div>
+                        <DecisionBadge decision={evaluation?.decision} size="md" />
+                      </div>
 
-                    <div className="pair-panel__foot">
-                      <button
-                        type="button"
-                        className="btn btn--ghost btn--sm"
-                        onClick={() => onOpenCase(item.case_id)}
-                      >
-                        {evaluation ? 'Inspect Full Dossier' : 'Open in Composer'}
-                      </button>
-                    </div>
-                  </article>
+                      <div className="pair-quote">
+                        <span className="meta-label">Customer Narrative (Untrusted)</span>
+                        <p className="small">{item.customer_message}</p>
+                      </div>
+
+                      <div className="pair-evidence-grid">
+                        <div className={`pair-ev ${txnDiff ? 'is-diff' : ''}`}>
+                          <span className="pair-ev__label">
+                            Transaction Ledger {ev.orderRef ? `· ${ev.orderRef}` : ''}
+                            {txnDiff && <span className="pair-ev__flag">Key Difference</span>}
+                          </span>
+                          <span className="pair-ev__val">{ev.txnState}</span>
+                        </div>
+
+                        <div className={`pair-ev ${aprDiff ? 'is-diff' : ''}`}>
+                          <span className="pair-ev__label">
+                            Approval Register · {ev.regStatus}
+                            {aprDiff && <span className="pair-ev__flag">Key Difference</span>}
+                          </span>
+                          <span className="pair-ev__val">{ev.approvalState}</span>
+                        </div>
+                      </div>
+
+                      {evaluation ? (
+                        <div className="pair-panel__outcome">
+                          <div>
+                            <span className="meta-label">Deterministic Reason</span>
+                            <code className="reason-code">{evaluation.reason_code}</code>
+                          </div>
+                          <p className="small editorial-prose">
+                            {evaluation.reviewer_explanation}
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="muted small empty-note">
+                          Pending — open in workbench to evaluate explicitly.
+                        </p>
+                      )}
+
+                      <div className="pair-panel__foot">
+                        <button
+                          type="button"
+                          className="btn btn--ghost btn--sm"
+                          onClick={() => onOpenCase(item.case_id)}
+                        >
+                          {evaluation ? 'Inspect Full Dossier →' : 'Open in Composer →'}
+                        </button>
+                      </div>
+                    </article>
+                  </React.Fragment>
                 );
               })}
             </div>

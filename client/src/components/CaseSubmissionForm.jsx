@@ -194,7 +194,7 @@ export default function CaseSubmissionForm({
     <section className="card composer-card" aria-label="Case submission composer">
       <div className="composer-card__head">
         <div>
-          <p className="eyebrow">Request Composer</p>
+          <p className="eyebrow eyebrow--gold">Request Composer</p>
           <h2>Submit for Evaluation</h2>
         </div>
         {prefill?.case_id && (

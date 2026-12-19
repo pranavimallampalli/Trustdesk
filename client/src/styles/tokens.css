@@ -1,86 +1,104 @@
 /* =========================================================================
-   TrustDesk Design System — "Precision Desk + Editorial Warmth"
-   Cool neutral surfaces with subtle warm undertones, crisp white elevation,
-   deep navy/cobalt primary accents, restrained semantic decision tones.
+   TrustDesk Design System v2 — "Editorial Fintech × Investigation Desk"
+   Warm ivory paper canvas, rich midnight navy authority, muted cobalt
+   action accents, restrained antique-gold highlights.
    ========================================================================= */
 
 :root {
-  /* Typography */
+  /* Typography Pairing: Editorial Serif + Geometric UI + Technical Mono */
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Neutrals — cool slate with subtle warm paper undertone */
-  --bg-canvas: #f5f5f2;
-  --bg-sidebar: #f0efe9;
+  /* Warm Ivory & Parchment Foundations */
+  --bg-canvas: #f7f4ee;
+  --bg-canvas-deep: #efeae0;
   --bg-surface: #ffffff;
-  --bg-subtle: #f7f7f4;
-  --bg-muted: #ecebe5;
-  --bg-code: #121a28;
+  --bg-paper: #fdfcf9;
+  --bg-subtle: #f4f1ea;
+  --bg-muted: #eae5da;
 
-  --border-hairline: #e3e2dc;
-  --border-default: #d5d4cc;
-  --border-strong: #b8b7ae;
+  /* Rich Midnight Navy Foundations (Sidebar, Mastheads, Dossier Seals) */
+  --navy-950: #0b1422;
+  --navy-900: #101e33;
+  --navy-850: #162742;
+  --navy-800: #1e3354;
+  --navy-700: #2a436c;
+  --navy-border: rgba(255, 255, 255, 0.09);
+  --navy-border-strong: rgba(255, 255, 255, 0.16);
+  --navy-ink: #f6f3ec;
+  --navy-muted: #a6b2c6;
+  --navy-faint: #74849e;
 
-  --ink-primary: #141b26;
-  --ink-secondary: #394456;
-  --ink-muted: #606b7c;
-  --ink-faint: #848e9c;
-  --ink-on-dark: #f4f6f9;
+  /* Paper Borders & Hairlines */
+  --border-hairline: #e6e0d4;
+  --border-default: #d7cfbf;
+  --border-strong: #bfb49f;
 
-  /* Brand Accent — Deep Trust Navy / Cobalt */
-  --accent: #1d3c78;
-  --accent-hover: #152e5e;
-  --accent-soft: #eef2f9;
-  --accent-border: #c5d3ea;
-  --focus-ring: rgba(29, 60, 120, 0.22);
+  /* Editorial Ink Scale */
+  --ink-primary: #141c28;
+  --ink-secondary: #374152;
+  --ink-muted: #5f6672;
+  --ink-faint: #848994;
+  --ink-on-dark: #f5f2eb;
 
-  /* Semantic Decision Colors — restrained, high-contrast, dignified */
-  --approve-fg: #115e43;
-  --approve-bg: #eef7f3;
-  --approve-border: #b6dfd0;
-  --approve-accent: #1b7f5a;
+  /* Muted Cobalt Primary Accent */
+  --accent: #244b8a;
+  --accent-hover: #1a3a6e;
+  --accent-soft: #eef2f8;
+  --accent-border: #c1cfe5;
+  --focus-ring: rgba(36, 75, 138, 0.24);
 
-  --reject-fg: #8c2323;
-  --reject-bg: #fbf1f1;
-  --reject-border: #ecc6c6;
-  --reject-accent: #b83232;
+  /* Restrained Antique Gold Highlight */
+  --gold: #b08a42;
+  --gold-bright: #cfa95f;
+  --gold-soft: #f7f1e3;
+  --gold-border: #dfd0ae;
+  --gold-ink: #6e531d;
 
-  --request-fg: #825306;
-  --request-bg: #fcf7eb;
-  --request-border: #ebd7aa;
-  --request-accent: #b87a14;
+  /* Semantic Decision Colors — deep, dignified, print-inspired */
+  --approve-fg: #13563f;
+  --approve-bg: #eef5f1;
+  --approve-border: #b8d8c8;
+  --approve-accent: #1d7556;
 
-  --escalate-fg: #4a357d;
-  --escalate-bg: #f4f2fa;
-  --escalate-border: #d4cceb;
-  --escalate-accent: #684ea8;
+  --reject-fg: #7f2222;
+  --reject-bg: #f9efef;
+  --reject-border: #e6c2c2;
+  --reject-accent: #a62e2e;
+
+  --request-fg: #784c0a;
+  --request-bg: #faf4e6;
+  --request-border: #e6d1a3;
+  --request-accent: #ad7216;
+
+  --escalate-fg: #432e70;
+  --escalate-bg: #f2eff8;
+  --escalate-border: #cfc4e6;
+  --escalate-accent: #5e4499;
+
+  /* Legacy alias for code preview surface */
+  --bg-code: #0e1929;
 
   /* Spacing & Sizing */
-  --sidebar-width: 244px;
-  --topbar-height: 60px;
+  --sidebar-width: 256px;
+  --topbar-height: 64px;
 
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-
-  /* Radii */
-  --radius-xs: 5px;
-  --radius-sm: 7px;
+  /* Radii — slightly sharper, architectural fintech feel */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-full: 999px;
 
-  /* Subtle tactile elevation */
-  --shadow-xs: 0 1px 2px rgba(20, 27, 38, 0.04);
-  --shadow-sm: 0 1px 3px rgba(20, 27, 38, 0.05), 0 1px 2px rgba(20, 27, 38, 0.03);
-  --shadow-md: 0 8px 24px rgba(20, 27, 38, 0.08), 0 2px 6px rgba(20, 27, 38, 0.04);
+  /* Warm, Layered Depth */
+  --shadow-xs: 0 1px 2px rgba(16, 30, 51, 0.04);
+  --shadow-sm: 0 2px 6px rgba(16, 30, 51, 0.05), 0 1px 2px rgba(16, 30, 51, 0.03);
+  --shadow-md: 0 12px 32px rgba(16, 30, 51, 0.12), 0 3px 8px rgba(16, 30, 51, 0.06);
+  --shadow-navy: 0 10px 28px rgba(11, 20, 34, 0.2);
 
   /* Purposeful Motion */
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.72, 0.2, 1);
   --duration-fast: 150ms;
-  --duration-base: 190ms;
+  --duration-base: 195ms;
 }

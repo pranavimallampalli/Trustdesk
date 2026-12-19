@@ -188,9 +188,10 @@ export default function ReferenceRecordsView({ records, isLoading, loadError, on
 
       {(section === 'all' || section === 'policies') && filteredPolicies.length > 0 && (
         <section className="stack-sm">
-          <div className="section-label-row">
+          <div className="archive-header">
+            <span className="archive-header__idx">01</span>
             <h2>Official Policies</h2>
-            <span className="muted small">{filteredPolicies.length} documents</span>
+            <span className="archive-header__count">{filteredPolicies.length} documents</span>
           </div>
           <div className="records-grid">
             {filteredPolicies.map((p) => (
@@ -205,12 +206,13 @@ export default function ReferenceRecordsView({ records, isLoading, loadError, on
 
       {(section === 'all' || section === 'transactions') && filteredTransactions.length > 0 && (
         <section className="stack-sm">
-          <div className="section-label-row">
-            <h2>Transactions</h2>
-            <span className="muted small">
-              {filteredTransactions.length} authoritative records
+          <div className="archive-header">
+            <span className="archive-header__idx">02</span>
+            <h2>Transaction Ledger</h2>
+            <span className="archive-header__count">
+              {filteredTransactions.length} records
               {conflictingTxnOrders.size > 0
-                ? ` · ${conflictingTxnOrders.size} conflicting order`
+                ? ` · ${conflictingTxnOrders.size} conflicting`
                 : ''}
             </span>
           </div>
@@ -239,12 +241,13 @@ export default function ReferenceRecordsView({ records, isLoading, loadError, on
 
       {(section === 'all' || section === 'approvals') && filteredApprovals.length > 0 && (
         <section className="stack-sm">
-          <div className="section-label-row">
+          <div className="archive-header">
+            <span className="archive-header__idx">03</span>
             <h2>Manager Approval Register</h2>
-            <span className="muted small">
+            <span className="archive-header__count">
               {filteredApprovals.length} records
               {conflictingApprovalOrders.size > 0
-                ? ` · ${conflictingApprovalOrders.size} conflicting order`
+                ? ` · ${conflictingApprovalOrders.size} conflicting`
                 : ''}
             </span>
           </div>
