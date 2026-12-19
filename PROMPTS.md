@@ -576,3 +576,58 @@ After every significant implementation task, append a new entry below recording:
 - **Outcome & Verification `[Summary]`:**
   - Added `functions["api/index.js"].includeFiles = "server/src/db/fixtures/**"` to `vercel.json`, preserving all existing configuration.
   - Verified `vercel.json` parses cleanly as valid JSON and ran all existing test suites (`phase1-check`, `phase2-check`, `phase3-check`, `phase4-check`, `phase5-e2e-check`, `client` build) with zero failures and zero unrelated diffs or secrets.
+
+---
+
+### Entry 12 — Backend Production-Readiness Audit & Security Hardening
+- **Phase:** Pre-Redesign Backend Audit
+- **Date:** 2026-12-19
+- **Prompt `[Verbatim]`:**
+  ```text
+  We have completed and deployed the core TrustDesk backend. Before beginning frontend redesign, perform a comprehensive backend production-readiness audit.
+
+  Do not redesign the frontend or add unnecessary features.
+
+  Inspect the existing implementation and verify:
+
+  1. Decision engine correctness across approve, reject, request_info and escalate.
+  2. All policy conditions, manager approval states, expired/revoked approvals, scope mismatches and conflicting records.
+  3. Database initialization, fixture seeding, persistence, partial failures and serverless cold starts.
+  4. API input validation, malformed requests, oversized inputs and consistent error responses.
+  5. Gemini timeouts, rate limits, invalid responses and fallback behavior.
+  6. Prompt injection resistance and strict separation between customer claims and verified facts.
+  7. Evidence ID integrity and explanation grounding.
+  8. Public API abuse protection, CORS configuration and sensitive information exposure.
+  9. Production logging and error handling.
+  10. Test coverage for every identified edge case.
+
+  Run the existing test suites and production-safe verification checks.
+
+  For every issue found, classify it as:
+  - Critical
+  - Important
+  - Minor
+  - Already handled
+
+  Fix critical and important backend issues, add regression tests, update PROMPTS.md with genuine work performed, and commit changes in small logical commits.
+
+  Do not expose secrets. Do not change environment variables unnecessarily. Do not modify the existing production database destructively.
+
+  At the end, provide a complete audit report showing what was already correct, what you fixed, what remains, and whether another production deployment is required.
+
+  Do not start frontend redesign yet.
+  ```
+- **Context `[Summary]`:** Following the live Vercel deployment (`dpl_J8TBoUHtNzYxJQV3CUqbVn1MeScC`, `https://trustdesk-app.vercel.app`, commit `f500889`, verified healthy with remote Turso and live `gemini-3.5-flash-lite`), audited all backend services, repositories, schemas, and Express middleware across all 10 categories without modifying frontend or production DB data.
+- **Issues Found & Fixed `[Summary]`:**
+  1. **Critical — Cross-order / cross-customer approval reuse (`factVerifier.js`, `decisionEngine.js`):** If a customer cited a foreign `APR-...` belonging to another order or customer, `factVerifier.js` checked status/amount/expiration without verifying `entity_ref` and `customer_id` matched `primaryTxn`. Fixed to enforce both order-ref and customer-ID matching (`order_mismatch` / `customer_mismatch` → `reject`, `APPROVAL_SCOPE_EXCEEDED`).
+  2. **Important — Multi-order ambiguity (`decisionEngine.js`):** Multiple non-conflicting transactions (`ORD-9001` + `ORD-9002`) returned misleading `ORDER_NOT_FOUND`. Now returns `request_info` (`MISSING_REQUIRED_INFO`, `missing_fields: ['single_order_id']`).
+  3. **Important — Comma-formatted currency in fallback extractor (`claimExtractor.js`):** `$1,200.00` parsed as `1`. Fixed regex and comma stripping to parse `1200`.
+  4. **Important — Invalid calendar date validation (`evaluator.js`):** `2026-02-31` and `2026-99-99` passed regex. Added strict UTC calendar validation returning `400`.
+  5. **Important — Partial-seed risk (`seedLoader.js`):** Sequential inserts lacked atomicity. Wrapped fixture inserts in `db.batch(statements, 'write')` for all-or-nothing seeding in libSQL/Turso.
+  6. **Important — Raw DB errors, wide-open CORS, 1MB body limit, missing security headers & rate limiting (`app.js`):** Removed raw `err.message` from `500` responses (sanitized server logs only), lowered body limit to `64kb` (`413`), added `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, allowlist CORS (`ALLOWED_ORIGINS` env override), disabled `x-powered-by`, and added a zero-dependency per-instance rate limiter (`429` + `Retry-After`) on `POST /api/evaluate`.
+  7. **Minor — Deterministic evaluation ordering (`caseRepository.js`):** Added `rowid DESC` tie-breaker on `ORDER BY created_at DESC, rowid DESC`.
+- **Outcome & Verification `[Summary]`:**
+  - Added `server/tests/phase6-audit-check.mjs` covering every fix above.
+  - All suites passed: `phase1-check`, `phase2-check`, `phase3-check`, `phase4-check`, `phase5-e2e-check`, `phase6-audit-check`, and `npm --prefix client run build`.
+  - No secrets exposed; no env vars modified; no destructive DB changes; no frontend redesign started.
+  - **Note:** A fresh Vercel production deployment is required to apply these backend hardening fixes live.
