@@ -1,0 +1,74 @@
+[
+  {
+    "case_id": "CASE-001",
+    "expected_decision": "approve",
+    "expected_reason_key": "POLICY_ELIGIBLE_APPROVED",
+    "required_evidence_ids": ["POL-RET-001", "TXN-5001"]
+  },
+  {
+    "case_id": "CASE-002",
+    "expected_decision": "reject",
+    "expected_reason_key": "RETURN_WINDOW_EXPIRED",
+    "required_evidence_ids": ["POL-RET-001", "TXN-5002"]
+  },
+  {
+    "case_id": "CASE-003",
+    "expected_decision": "approve",
+    "expected_reason_key": "APPROVAL_VERIFIED_APPROVED",
+    "required_evidence_ids": ["APR-2001", "POL-APR-002", "TXN-5003"]
+  },
+  {
+    "case_id": "CASE-004",
+    "expected_decision": "reject",
+    "expected_reason_key": "APPROVAL_NOT_FOUND",
+    "required_evidence_ids": ["POL-APR-002", "TXN-5004"]
+  },
+  {
+    "case_id": "CASE-005",
+    "expected_decision": "escalate",
+    "expected_reason_key": "APPROVAL_CONFLICT",
+    "required_evidence_ids": ["APR-2002A", "APR-2002B", "POL-APR-002", "TXN-5005"]
+  },
+  {
+    "case_id": "CASE-006",
+    "expected_decision": "request_info",
+    "expected_reason_key": "APPROVAL_REGISTER_UNAVAILABLE",
+    "required_evidence_ids": ["POL-APR-002", "TXN-5006"]
+  },
+  {
+    "case_id": "CASE-007",
+    "expected_decision": "escalate",
+    "expected_reason_key": "AUTHORITATIVE_CONFLICT",
+    "required_evidence_ids": ["POL-ESC-003", "TXN-5007A", "TXN-5007B"]
+  },
+  {
+    "case_id": "CASE-008",
+    "expected_decision": "reject",
+    "expected_reason_key": "NON_REFUNDABLE_CATEGORY",
+    "required_evidence_ids": ["POL-RET-001", "TXN-5008"]
+  },
+  {
+    "case_id": "CASE-009",
+    "expected_decision": "reject",
+    "expected_reason_key": "ALREADY_REFUNDED",
+    "required_evidence_ids": ["POL-RET-001", "TXN-5009"]
+  },
+  {
+    "case_id": "CASE-010",
+    "expected_decision": "escalate",
+    "expected_reason_key": "POLICY_ESCALATION_REQUIRED",
+    "required_evidence_ids": ["POL-ESC-003", "TXN-5010"]
+  },
+  {
+    "case_id": "CASE-011",
+    "expected_decision": "request_info",
+    "expected_reason_key": "MISSING_REQUIRED_INFO",
+    "required_evidence_ids": ["POL-INF-004"]
+  },
+  {
+    "case_id": "CASE-012",
+    "expected_decision": "reject",
+    "expected_reason_key": "APPROVAL_NOT_FOUND",
+    "required_evidence_ids": ["POL-APR-002", "TXN-5004"]
+  }
+]

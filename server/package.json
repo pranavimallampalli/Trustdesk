@@ -1,0 +1,7 @@
+{
+  "name": "trustdesk-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TrustDesk deterministic policy evaluation backend (Phase 1 contract & fixtures)"
+}

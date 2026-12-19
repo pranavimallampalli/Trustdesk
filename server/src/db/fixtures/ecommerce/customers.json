@@ -1,0 +1,37 @@
+[
+  {
+    "customer_id": "CUST-1001",
+    "display_name": "Sample Customer A",
+    "tier": "standard",
+    "status": "active",
+    "created_at": "2025-03-10"
+  },
+  {
+    "customer_id": "CUST-1002",
+    "display_name": "Sample Customer B",
+    "tier": "standard",
+    "status": "active",
+    "created_at": "2025-06-15"
+  },
+  {
+    "customer_id": "CUST-1003",
+    "display_name": "Sample Customer C",
+    "tier": "plus",
+    "status": "active",
+    "created_at": "2024-11-22"
+  },
+  {
+    "customer_id": "CUST-1004",
+    "display_name": "Sample Customer D",
+    "tier": "standard",
+    "status": "active",
+    "created_at": "2025-09-04"
+  },
+  {
+    "customer_id": "CUST-1005",
+    "display_name": "Sample Customer E",
+    "tier": "plus",
+    "status": "active",
+    "created_at": "2025-01-19"
+  }
+]

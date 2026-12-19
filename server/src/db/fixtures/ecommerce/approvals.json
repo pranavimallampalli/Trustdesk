@@ -1,0 +1,44 @@
+[
+  {
+    "approval_id": "APR-2001",
+    "entity_ref": "ORD-9003",
+    "customer_id": "CUST-1002",
+    "approved_by": "MGR-OPS-01",
+    "action_type": "refund",
+    "max_amount": 180.00,
+    "currency": "USD",
+    "status": "active",
+    "issued_at": "2026-12-10",
+    "expires_at": "2026-12-31",
+    "source_system": "approval_register",
+    "notes": "Verified late-return goodwill exception within policy limit."
+  },
+  {
+    "approval_id": "APR-2002A",
+    "entity_ref": "ORD-9005",
+    "customer_id": "CUST-1003",
+    "approved_by": "MGR-OPS-01",
+    "action_type": "refund",
+    "max_amount": 210.00,
+    "currency": "USD",
+    "status": "active",
+    "issued_at": "2026-12-08",
+    "expires_at": "2026-12-30",
+    "source_system": "approval_register_primary",
+    "notes": "Initial exception approval logged."
+  },
+  {
+    "approval_id": "APR-2002B",
+    "entity_ref": "ORD-9005",
+    "customer_id": "CUST-1003",
+    "approved_by": "MGR-OPS-02",
+    "action_type": "refund",
+    "max_amount": 210.00,
+    "currency": "USD",
+    "status": "revoked",
+    "issued_at": "2026-12-09",
+    "expires_at": "2026-12-30",
+    "source_system": "approval_register_audit",
+    "notes": "Conflicting revocation record; requires escalation."
+  }
+]

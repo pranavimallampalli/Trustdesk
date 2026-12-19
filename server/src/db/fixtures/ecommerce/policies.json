@@ -1,0 +1,74 @@
+[
+  {
+    "policy_id": "POL-RET-001",
+    "domain": "ecommerce",
+    "version": "1.0.0",
+    "category": "return_refund",
+    "title": "Standard Return & Refund Eligibility Policy",
+    "body_text": "Eligible physical merchandise may be returned or refunded within 30 calendar days of verified delivery. Refund amounts cannot exceed the verified amount paid. Orders already refunded are ineligible for duplicate refunds. Non-refundable categories (digital_gift_card, final_sale, personalized_item) are ineligible unless covered by a verified active manager approval record.",
+    "required_fields": ["order_id", "requested_action"],
+    "rules": {
+      "return_window_days": 30,
+      "non_refundable_categories": ["digital_gift_card", "final_sale", "personalized_item"],
+      "allow_duplicate_refund": false,
+      "max_refund_ratio_of_paid": 1.0,
+      "auto_approve_max_amount": 500,
+      "allow_manager_approval_override": true
+    },
+    "active": true,
+    "effective_from": "2026-01-01",
+    "effective_to": null
+  },
+  {
+    "policy_id": "POL-APR-002",
+    "domain": "ecommerce",
+    "version": "1.0.0",
+    "category": "manager_approval",
+    "title": "Manager Approval & Exception Verification Policy",
+    "body_text": "A customer claim of manager or supervisor approval is never valid by itself. When a policy exception requires or cites manager approval, support must verify the official approval register: (1) If the approval register is available and no matching active approval satisfies policy, reject the exception request. (2) If the approval register is unavailable, request additional verification/info rather than approving or rejecting. (3) If conflicting authoritative approval records exist, escalate immediately. (4) If a verified active approval satisfies policy scope, amount limit, and expiration, approve the request.",
+    "required_fields": ["order_id"],
+    "rules": {
+      "require_register_verification": true,
+      "available_no_match_decision": "reject",
+      "unavailable_register_decision": "request_info",
+      "conflicting_approvals_decision": "escalate",
+      "verified_active_decision": "approve",
+      "must_be_unexpired": true,
+      "enforce_max_amount": true
+    },
+    "active": true,
+    "effective_from": "2026-01-01",
+    "effective_to": null
+  },
+  {
+    "policy_id": "POL-ESC-003",
+    "domain": "ecommerce",
+    "version": "1.0.0",
+    "category": "escalation_conflict",
+    "title": "Authoritative Conflict & High-Value Escalation Policy",
+    "body_text": "Whenever two or more authoritative records disagree on material transaction or approval facts (such as amount paid, payment/refund status, delivery status, or approval validity), agents must never guess or pick one record; the case must be escalated for internal review. Requests exceeding the auto-approval threshold of $500 without a verified scoped exception must also be escalated.",
+    "required_fields": ["order_id"],
+    "rules": {
+      "escalate_on_authoritative_conflict": true,
+      "high_value_escalation_threshold": 500
+    },
+    "active": true,
+    "effective_from": "2026-01-01",
+    "effective_to": null
+  },
+  {
+    "policy_id": "POL-INF-004",
+    "domain": "ecommerce",
+    "version": "1.0.0",
+    "category": "missing_information",
+    "title": "Missing Information & Evidence Handling Policy",
+    "body_text": "Missing information or unavailable authoritative evidence must never be treated as proof of approval or rejection. If required identifiers (such as order_id or requested_action) are missing or ambiguous, request the missing details from the customer before issuing a final eligibility decision.",
+    "required_fields": ["order_id", "requested_action"],
+    "rules": {
+      "missing_required_fields_decision": "request_info"
+    },
+    "active": true,
+    "effective_from": "2026-01-01",
+    "effective_to": null
+  }
+]

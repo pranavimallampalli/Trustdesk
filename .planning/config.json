@@ -1,0 +1,49 @@
+{
+  "project_name": "TrustDesk",
+  "hackathon": "Klymb AI Vibe Code Hackathon — Problem 2: Deception Challenge",
+  "language": "javascript",
+  "mode": "interactive",
+  "workflow": {
+    "require_plan_review": true,
+    "require_verification": true,
+    "auto_commit": false,
+    "research_enabled": true,
+    "init_git_before_implementation": true
+  },
+  "submission_schema": {
+    "fields": [
+      "case_id",
+      "decision",
+      "reason_code",
+      "evidence_ids",
+      "missing_fields",
+      "reviewer_explanation"
+    ],
+    "allowed_decisions": [
+      "approve",
+      "reject",
+      "request_info",
+      "escalate"
+    ],
+    "reason_codes_configurable": true
+  },
+  "domain": {
+    "initial_fixtures": "ecommerce_customer_support",
+    "architecture_mode": "generic_document_driven"
+  },
+  "stack": {
+    "frontend": "React",
+    "backend": "Node.js + Express",
+    "database_dev": "SQLite / local libSQL (via Turso/libSQL compatible adapter)",
+    "database_prod": "Turso / libSQL (validate Vercel compatibility before implementation)",
+    "ai_provider_preferred": "Gemini (behind swappable provider abstraction)",
+    "deployment": "Vercel"
+  },
+  "constraints": {
+    "no_llm_final_decisions": true,
+    "no_vector_db_unless_proven_needed": true,
+    "no_undocumented_api_requirements": true,
+    "never_commit_secrets": true,
+    "minimal_dependencies": true
+  }
+}
