@@ -1600,6 +1600,317 @@ body {
 }
 
 /* -------------------------------------------------------------------------
+   Decision Sandbox — Counterfactual Laboratory (Amber/Dashed Simulated)
+   ------------------------------------------------------------------------- */
+.sandbox-shell {
+  background: var(--bg-paper);
+  border: 1px solid var(--border-default);
+  border-top: 3px solid var(--request-accent);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  gap: 18px;
+}
+
+.sandbox-shell__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.sandbox-shell__head h2 {
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-weight: 500;
+  color: var(--navy-950);
+  margin: 4px 0;
+}
+
+.sandbox-shell__kicker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sandbox-tag {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--request-fg);
+}
+
+.sandbox-mode-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-full);
+  padding: 2px 9px;
+}
+
+.sandbox-lab {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.sandbox-baseline-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+
+.sandbox-blocked {
+  border: 1px dashed var(--reject-border);
+  background: var(--reject-bg);
+  color: var(--reject-fg);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sandbox-error-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.sandbox-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sandbox-panel {
+  border-radius: var(--radius-sm);
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sandbox-panel--original {
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+  border-top: 3px solid var(--navy-900);
+}
+
+.sandbox-panel--simulated {
+  background: #fffaf0;
+  border: 1.5px dashed var(--request-accent);
+}
+
+.sandbox-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sandbox-panel__head .meta-label {
+  margin-bottom: 0;
+}
+
+.sandbox-verdict-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sandbox-unsaved-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--request-fg);
+  background: var(--request-bg);
+  border: 1px dashed var(--request-border);
+  border-radius: var(--radius-xs);
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.sandbox-controls-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sandbox-controls-box__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sandbox-controls-box__head .meta-label {
+  margin-bottom: 0;
+}
+
+.sandbox-btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sandbox-scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sandbox-scenario-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out);
+}
+
+.sandbox-scenario-btn:hover {
+  border-color: var(--request-accent);
+  background: #fffcf5;
+}
+
+.sandbox-scenario-btn.is-active {
+  border: 1.5px dashed var(--request-accent);
+  background: #fff7e6;
+}
+
+.sandbox-scenario-btn__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.sandbox-scenario-btn__desc {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.sandbox-diff-box {
+  border: 1.5px dashed var(--request-accent);
+  background: #fffcf5;
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sandbox-diff-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sandbox-diff-item {
+  background: #ffffff;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sandbox-gate-change {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sandbox-evidence-diffs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sandbox-diff-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sandbox-diff-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: #ffffff;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  padding: 8px 10px;
+}
+
+.sandbox-diff-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.sandbox-ledger-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sandbox-ledger-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sandbox-ledger-wrap .recon-card {
+  border: 1.5px dashed var(--request-accent);
+  border-top: 3px dashed var(--request-accent);
+  background: #fffdf8;
+}
+
+@media (max-width: 860px) {
+  .sandbox-compare-grid,
+  .sandbox-scenario-grid,
+  .sandbox-diff-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* -------------------------------------------------------------------------
    03. Case Queue & Rich Midnight-Navy Slide-Over Drawer
    ------------------------------------------------------------------------- */
 .queue-row__case-id {

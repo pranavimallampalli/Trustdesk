@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ReconciliationLedger from './ReconciliationLedger.jsx';
+import DecisionSandboxPanel from './DecisionSandboxPanel.jsx';
 import PrecedenceStepper from './PrecedenceStepper.jsx';
 import StructuredRecordCard from './StructuredRecordCard.jsx';
 import { ChevronDownIcon } from './Icons.jsx';
@@ -85,6 +86,15 @@ export default function EvidenceInspector({
 
       {/* Horizontal Deterministic Precedence Stepper */}
       <PrecedenceStepper ruleTrace={ruleTrace} decision={result.decision} />
+
+      {/* Counterfactual Decision Sandbox Laboratory */}
+      <DecisionSandboxPanel
+        result={result}
+        audit={audit}
+        records={records}
+        customerMessage={customerMessage}
+        onSelectEvidence={onSelectEvidence}
+      />
 
       {/* Structured Policy / Transaction / Approval Evidence Card */}
       {inspectedRecord && (

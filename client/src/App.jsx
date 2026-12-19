@@ -90,7 +90,11 @@ export default function App() {
       const data = await evaluateCase(payload);
       const localTimestamp = new Date().toISOString();
       setCurrentResult(data.result);
-      setCurrentAudit({ ...data.audit, created_at: data.audit?.created_at || localTimestamp });
+      setCurrentAudit({
+        ...data.audit,
+        submitted_at: payload.submitted_at || new Date().toISOString().slice(0, 10),
+        created_at: data.audit?.created_at || localTimestamp,
+      });
       setCurrentCustomerMessage(payload.customer_message || '');
       setSelectedEvidenceId(data.result.evidence_ids?.[0] || null);
       setDraftPrefill(null);
@@ -156,8 +160,10 @@ export default function App() {
     setCurrentAudit({
       evaluation_id: ev.evaluation_id,
       created_at: ev.created_at || null,
+      submitted_at: detail.submitted_at || null,
       policy_version: ev.policy_version,
       is_persisted: true,
+      retrieved_records: ev.retrieved_records || null,
       extraction: {
         source: null,
         provider: null,
