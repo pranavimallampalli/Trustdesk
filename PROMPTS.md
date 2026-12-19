@@ -746,3 +746,25 @@ After every significant implementation task, append a new entry below recording:
   - All backend regression suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
   - Note: Automated build/CSS audit passed; visual viewport verification should be performed after Stage 5 deployment (or with Chrome remote debugging enabled).
   - Zero server/env/dependency changes; not pushed or deployed.
+
+---
+
+### Entry 17 — Stage 5: Final QA, GitHub Push, Vercel Production Release & Documentation
+- **Phase:** Frontend Redesign — Stage 5 (Final Release)
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  Proceed with Stage 5: Final QA, GitHub push, Vercel production deployment, and submission readiness.
+  - Audit repo, commit order (b44a444, fd058ce, a3f49d2, f627fdc), backend immutability (21a1ac1), secrets.
+  - Run build, Phase 1-6 suites, bundle scan, and interactive browser QA if available.
+  - Push to origin/main (no force-push), deploy to Vercel trustdesk-app Production, verify live app & all 4 outcomes & persistence.
+  - Update README.md, STATE.md, and PROMPTS.md; commit docs separately and push.
+  - Do not claim a test passed unless executed.
+  ```
+- **Outcome & Verification `[Summary]`:**
+  - **Phase 1 Audit:** Working tree clean; commits in exact order (`b44a444` -> `fd058ce` -> `a3f49d2` -> `f627fdc`); `git diff --stat 21a1ac1..HEAD -- server/ api/ vercel.json .env.example` empty; `0` secrets in tracked source/docs/bundle (`node_modules/` README false positives verified).
+  - **Phase 2 Tests:** `npm --prefix client run build` (`704ms`, 47 modules, `0` warnings) and `phase1-check` through `phase6-audit-check` all **PASSED**; `client/dist` secret scan **PASS (`0` matches)**; zero leftover debug statements in `client/src`.
+  - **Phase 3–4 Release:** Pushed `21a1ac1..f627fdc` to `origin/main`; deployed fresh Production `dpl_GCdq4zW9UnPhf1htAFsG2DjJwq6o` (`READY`, aliased to `https://trustdesk-app.vercel.app`, `aliasError: null`, commit `f627fdc6ba40f7c930ea1c74b0643594417ca5f8`).
+  - **Phase 5 Live Verification:** `GET /` `200` (updated title & fonts), `GET /api/health` `200`, `GET /api/records` `200` (`4` policies, `11` transactions, `3` approvals, `22` persisted cases), live `POST /api/evaluate` passed all 4 outcomes (`approve`, `reject`, `request_info`, `escalate`) with live `llm:gemini`, and `GET /api/cases/REL-S5-ESCALATE` confirmed Turso persistence.
+  - **Browser QA Note:** Interactive Chrome DevTools QA could not connect (`DevToolsActivePort` missing) and is honestly reported as not executed; manual browser check recommended.
+  - **Phase 6 Docs:** Updated `README.md`, `.planning/STATE.md`, and `PROMPTS.md` (committed separately as docs-only commit and pushed to `origin/main`).

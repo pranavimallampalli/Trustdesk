@@ -1,7 +1,7 @@
 # Project State — TrustDesk
 
-**Current Phase:** Phase 5 Complete Locally — Pending Remote Turso/Vercel Deployment
-**Status:** `phase_5_code_complete_deployment_blocked`
+**Current Phase:** Stage 5 Release Complete — Live in Production
+**Status:** `released_production_verified`
 **Last Updated:** 2026-12-19
 
 ## Confirmed Decisions
@@ -92,6 +92,23 @@
   1. `TURSO_DATABASE_URL` is local `file:` mode and `TURSO_AUTH_TOKEN` is unset in `.env`.
   2. `vercel` and `turso` CLIs are not installed/authenticated in this environment.
 
+## Stage 5 Final Release Summary
+
+- **Production URL:** https://trustdesk-app.vercel.app
+- **GitHub Repository:** https://github.com/pranavimallampalli/Trustdesk
+- **Verified Production Deployment:** `dpl_GCdq4zW9UnPhf1htAFsG2DjJwq6o` (`READY`, `aliasError: null`)
+- **Deployed Source Commit:** `f627fdc6ba40f7c930ea1c74b0643594417ca5f8` (frontend Stages 1–4 `b44a444`, `fd058ce`, `a3f49d2`, `f627fdc`; backend audit commit `21a1ac1` unchanged)
+- **Live Verification Results:**
+  - Frontend HTML `200` (updated title & fonts), `GET /api/health` `200` (`db: connected`, `policies_loaded: 4`, `llm_provider: gemini`, `llm_configured: true`), `GET /api/records` `200` (`4` policies, `11` transactions, `3` approvals, `22` persisted cases).
+  - Live `POST /api/evaluate`: `approve` (`POLICY_ELIGIBLE`), `reject` (`MANAGER_APPROVAL_NOT_FOUND`), `request_info` (`MISSING_REQUIRED_INFO`), `escalate` (`AUTHORITATIVE_CONFLICT`) — all using live `llm:gemini` extract + explain.
+  - Turso persistence verified via `GET /api/cases/REL-S5-ESCALATE` (`history_count: 1`).
+  - All Phase 1–6 automated test suites, Vite build (`704ms`), and secret scans (`0` matches in source/docs/`client/dist`) passed.
+- **Honest Unresolved Items:**
+  - Interactive Chrome DevTools visual QA (1440px/768px/390px) could not connect (`DevToolsActivePort` missing). Manual browser walkthrough recommended.
+  - Per-instance rate limiting (Vercel WAF recommended for global enforcement).
+  - `register_overrides` remains open for demoing the unavailable approval register (`request_info` only, never `approve`).
+  - Configurable `reasonCodes.js` pending any final official evaluator enum updates.
+
 ## Next Action
 
-User to provision remote Turso DB (`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`), connect `https://github.com/pranavimallampalli/Trustdesk.git` in Vercel, configure server env vars (no `VITE_` prefix), deploy `main`, and verify live endpoints + persistence.
+Ready for hackathon submission after a quick manual visual walkthrough in the browser at https://trustdesk-app.vercel.app.
