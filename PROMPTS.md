@@ -984,3 +984,32 @@ After every significant implementation task, append a new entry below recording:
   - Backend/config immutability (`git diff --stat 4ca2334 -- server/ api/ vercel.json .env.example`) -> **CLEAN**.
   - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
   - **Status:** Committed on `redesign-review` (one focused commit); **not pushed to `main` and not deployed**.
+
+
+---
+
+### Entry 25 — Decision Sandbox Counterfactual Investigation Laboratory (`redesign-review`)
+- **Phase:** Counterfactual Investigation Capability
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  Implement the Decision Sandbox in TrustDesk on branch redesign-review.
+  - Create client/src/utils/decisionSandbox.js reusing the actual backend modules (factVerifier.js, decisionEngine.js, explanationGenerator.js, contract.js, reasonCodes.js) with zero duplicated decision logic.
+  - Enforce historical baseline parity verification (decision, reason_code, evidence_ids, missing_fields, rule_trace, policy_version, record IDs); disable simulation with explanation if parity fails.
+  - Support evidence-driven scenarios: approval scope matches order, approval revoked, transaction already refunded, approval register unavailable, transaction register unavailable.
+  - Build DecisionSandboxPanel showing Original Decision (immutable), Hypothetical Evidence, Simulation (SIMULATED · NOT SAVED amber/dashed), Decision Difference (first changed policy gate, evidence diffs, explanation), Reset/Clear controls, and reused ReconciliationLedger.
+  - Add automated tests for all 8 categories, run 6 backend suites + production build, update PROMPTS.md, commit in small meaningful commits, do not push to main or deploy.
+  ```
+- **Changes `[Summary]`:**
+  - Added `client/src/utils/decisionSandbox.js`: imports `verifyFacts`, `evaluateDecision`, `generateDeterministicExplanation`, `contract.js`, and `reasonCodes.js` directly; implements `buildEvaluationBaseline` (with strict parity guard), `getAvailableScenarios` (strictly evidence-filtered), `diffRuleTraces`, and `runCounterfactualSimulation` (deep-cloned in-memory execution, zero DB/API/Gemini calls).
+  - Added `client/src/components/DecisionSandboxPanel.jsx`: interactive counterfactual laboratory with immutable `Original Decision` vs amber/dashed `SIMULATED · NOT SAVED` simulation, `Decision Difference` gate-divergence inspector, `Reset to Original Evidence` / `Clear Simulation` controls, and reused `ReconciliationLedger`.
+  - Updated `client/src/App.jsx` & `client/src/components/EvidenceInspector.jsx`: passed `submitted_at` and persisted `retrieved_records` into `audit` for baseline parity verification and mounted `DecisionSandboxPanel`.
+  - Updated `client/src/styles/editorial.css`: amber/dashed simulated laboratory styling.
+  - Added `client/tests/decision-sandbox-check.mjs`: automated test suite verifying all 5 scenarios, input/verdict immutability, baseline parity failure, identical baseline parity, rule-trace divergence, reset behavior, and zero network/DB/Gemini calls.
+- **Outcome & Verification `[Summary]`:**
+  - `node client/tests/decision-sandbox-check.mjs` -> **PASSED** (`DECISION_SANDBOX_TESTS_PASSED: all 8 categories verified`).
+  - `npm --prefix client run build` -> **PASSED** (`952ms`, 58 modules; CSS `75.53 kB`, JS `342.66 kB`).
+  - Secret scan (`client/src`, `client/dist`) -> **PASSED** (`SECRET_SCAN_CLEAN`).
+  - Backend/config immutability (`git diff --stat 821d673 -- server/ api/ vercel.json .env.example`) -> **CLEAN**.
+  - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
+  - **Status:** Committed on `redesign-review`; **not pushed to `main` and not deployed**.
