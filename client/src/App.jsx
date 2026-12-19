@@ -87,8 +87,9 @@ export default function App() {
     setSubmitError('');
     try {
       const data = await evaluateCase(payload);
+      const localTimestamp = new Date().toISOString();
       setCurrentResult(data.result);
-      setCurrentAudit(data.audit);
+      setCurrentAudit({ ...data.audit, created_at: data.audit?.created_at || localTimestamp });
       setSelectedEvidenceId(data.result.evidence_ids?.[0] || null);
       setStatusMessage(
         `Evaluation complete for ${data.result.case_id}: ${data.result.decision} (${data.result.reason_code}).`
@@ -104,7 +105,17 @@ export default function App() {
         }
       });
       const c = await fetchCases();
-      setCases(c.cases || []);
+      const updatedCases = c.cases || [];
+      setCases(updatedCases);
+      const persisted = updatedCases.find((item) => item.case_id === data.result.case_id);
+      const persistedTs = persisted?.latest_evaluation?.created_at;
+      if (persistedTs) {
+        setCurrentAudit((prev) =>
+          prev && prev.evaluation_id === data.audit?.evaluation_id
+            ? { ...prev, created_at: persistedTs }
+            : prev
+        );
+      }
     } catch (err) {
       setSubmitError(err.message || 'Evaluation request failed.');
     } finally {
@@ -129,9 +140,12 @@ export default function App() {
     });
     setCurrentAudit({
       evaluation_id: ev.evaluation_id,
+      created_at: ev.created_at || null,
       policy_version: ev.policy_version,
       extraction: {
         source: 'persisted',
+        provider: null,
+        model: null,
         degraded: false,
         stripped_forbidden_fields: [],
         claims: ev.extracted_claims,
@@ -144,6 +158,7 @@ export default function App() {
       record_anomalies: [],
       rule_trace: ev.rule_trace,
       explanation_source: ev.explanation_source,
+      explanation_fallback_reason: ev.explanation_fallback_reason || null,
     });
     setSelectedEvidenceId(ev.evidence_ids?.[0] || null);
     setActiveView('review');
@@ -301,6 +316,7 @@ export default function App() {
               <>
                 <DecisionReview
                   result={currentResult}
+                  decisionTimestamp={currentAudit?.created_at || null}
                   selectedEvidenceId={selectedEvidenceId}
                   onSelectEvidence={handleSelectEvidence}
                 />

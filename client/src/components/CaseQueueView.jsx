@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import DecisionBadge from './DecisionBadge.jsx';
-import { CloseIcon, SearchIcon } from './Icons.jsx';
+import { ChevronDownIcon, CloseIcon, SearchIcon } from './Icons.jsx';
 import { fetchCaseDetail } from '../api.js';
+import { formatDecisionTimestamp } from '../utils/format.js';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -31,6 +32,7 @@ export default function CaseQueueView({
   const [drawerDetail, setDrawerDetail] = useState(null);
   const [drawerLoading, setDrawerLoading] = useState(false);
   const [drawerError, setDrawerError] = useState('');
+  const [drawerAuditOpen, setDrawerAuditOpen] = useState(false);
   const drawerTriggerRef = useRef(null);
   const drawerCloseRef = useRef(null);
 
@@ -66,6 +68,7 @@ export default function CaseQueueView({
     setDrawerLoading(true);
     setDrawerError('');
     setDrawerDetail(null);
+    setDrawerAuditOpen(false);
     try {
       // STRICTLY read-only GET — NEVER triggers POST /api/evaluate
       const detail = await fetchCaseDetail(caseId);
@@ -238,12 +241,6 @@ export default function CaseQueueView({
                   <div className="queue-row__head">
                     <div className="queue-row__ids">
                       <code className="queue-row__case-id">{c.case_id}</code>
-                      {c.pair_group_id && (
-                        <span className="mini-tag mini-tag--accent">{c.pair_group_id}</span>
-                      )}
-                      {c.scenario_type && (
-                        <span className="mini-tag">{c.scenario_type.replace(/_/g, ' ')}</span>
-                      )}
                     </div>
                     <DecisionBadge decision={ev?.decision} size="sm" />
                   </div>
@@ -253,9 +250,13 @@ export default function CaseQueueView({
                   <div className="queue-row__foot">
                     {ev ? (
                       <>
-                        <code className="mini-code">{ev.reason_code}</code>
+                        {formatDecisionTimestamp(ev.created_at) && (
+                          <span className="muted small mono">
+                            {formatDecisionTimestamp(ev.created_at)}
+                          </span>
+                        )}
                         <span className="muted small">
-                          {ev.evidence_ids?.length || 0} cited
+                          {ev.evidence_ids?.length || 0} evidence ref{(ev.evidence_ids?.length || 0) === 1 ? '' : 's'}
                         </span>
                       </>
                     ) : (
@@ -322,17 +323,24 @@ export default function CaseQueueView({
                 <div className="stack">
                   {/* Status Banner */}
                   <div className="drawer-section">
-                    <span className="meta-label">Evaluation Status</span>
+                    <span className="meta-label">Decision Summary</span>
                     {drawerDetail.latest_evaluation ? (
-                      <div className="pill-row" style={{ alignItems: 'center' }}>
-                        <DecisionBadge
-                          decision={drawerDetail.latest_evaluation.decision}
-                          size="md"
-                        />
-                        <code className="reason-code">
-                          {drawerDetail.latest_evaluation.reason_code}
-                        </code>
-                      </div>
+                      <>
+                        <div className="pill-row" style={{ alignItems: 'center' }}>
+                          <DecisionBadge
+                            decision={drawerDetail.latest_evaluation.decision}
+                            size="md"
+                          />
+                          <code className="reason-code">
+                            {drawerDetail.latest_evaluation.reason_code}
+                          </code>
+                        </div>
+                        {formatDecisionTimestamp(drawerDetail.latest_evaluation.created_at) && (
+                          <p className="muted small mono">
+                            Decided {formatDecisionTimestamp(drawerDetail.latest_evaluation.created_at)}
+                          </p>
+                        )}
+                      </>
                     ) : (
                       <div className="pending-callout">
                         <DecisionBadge decision="pending" size="md" />
@@ -353,30 +361,6 @@ export default function CaseQueueView({
                     <blockquote className="statement-box">
                       {drawerDetail.customer_message}
                     </blockquote>
-                    <dl className="drawer-kv">
-                      <div>
-                        <dt>Customer ID</dt>
-                        <dd className="mono">{drawerDetail.customer_id || '—'}</dd>
-                      </div>
-                      <div>
-                        <dt>Submitted</dt>
-                        <dd className="mono">{drawerDetail.submitted_at || '—'}</dd>
-                      </div>
-                      {drawerDetail.pair_group_id && (
-                        <div>
-                          <dt>Pair Group</dt>
-                          <dd className="mono">{drawerDetail.pair_group_id}</dd>
-                        </div>
-                      )}
-                      {drawerDetail.submitted_metadata?.register_overrides?.approvals && (
-                        <div>
-                          <dt>Register Override</dt>
-                          <dd className="mono">
-                            {drawerDetail.submitted_metadata.register_overrides.approvals}
-                          </dd>
-                        </div>
-                      )}
-                    </dl>
                   </div>
 
                   {/* Latest Explanation & Evidence Refs */}
@@ -432,11 +416,9 @@ export default function CaseQueueView({
                                 <code className="mini-code">{ev.reason_code}</code>
                               </div>
                               <div className="history-item__meta">
-                                <span className="mono">{ev.evaluation_id}</span>
+                                <span>{formatDecisionTimestamp(ev.created_at) || '—'}</span>
                                 <span>·</span>
-                                <span>{ev.explanation_source}</span>
-                                <span>·</span>
-                                <span>{String(ev.created_at || '').slice(0, 19).replace('T', ' ')}</span>
+                                <span>{ev.evidence_ids?.length || 0} evidence ref{(ev.evidence_ids?.length || 0) === 1 ? '' : 's'}</span>
                               </div>
                             </li>
                           ))}
@@ -444,6 +426,100 @@ export default function CaseQueueView({
                       </div>
                     </>
                   )}
+
+                  {/* Collapsible Technical Audit Details inside drawer */}
+                  <div className="drawer-section">
+                    <div className="audit-collapse audit-collapse--compact">
+                      <button
+                        type="button"
+                        className="audit-collapse__toggle"
+                        aria-expanded={drawerAuditOpen}
+                        aria-controls="drawer-technical-audit-panel"
+                        onClick={() => setDrawerAuditOpen((open) => !open)}
+                      >
+                        <div className="audit-collapse__title-wrap">
+                          <span className="audit-collapse__title">Technical Audit Details</span>
+                          <span className="audit-collapse__hint">
+                            IDs, source metadata, and submission references
+                          </span>
+                        </div>
+                        <ChevronDownIcon
+                          className={`audit-collapse__chevron ${drawerAuditOpen ? 'is-open' : ''}`}
+                          width={16}
+                          height={16}
+                        />
+                      </button>
+
+                      <div
+                        id="drawer-technical-audit-panel"
+                        className={`audit-collapse__panel ${drawerAuditOpen ? 'is-open' : ''}`}
+                        aria-hidden={!drawerAuditOpen}
+                      >
+                        <div className="audit-collapse__inner">
+                          <dl className="drawer-kv">
+                            {drawerDetail.latest_evaluation && (
+                              <>
+                                <div>
+                                  <dt>Evaluation ID</dt>
+                                  <dd className="mono">{drawerDetail.latest_evaluation.evaluation_id}</dd>
+                                </div>
+                                <div>
+                                  <dt>Explanation Source</dt>
+                                  <dd className="mono">{drawerDetail.latest_evaluation.explanation_source || '—'}</dd>
+                                </div>
+                                <div>
+                                  <dt>Policy Version</dt>
+                                  <dd className="mono">{drawerDetail.latest_evaluation.policy_version || '—'}</dd>
+                                </div>
+                              </>
+                            )}
+                            <div>
+                              <dt>Customer ID</dt>
+                              <dd className="mono">{drawerDetail.customer_id || '—'}</dd>
+                            </div>
+                            <div>
+                              <dt>Submitted</dt>
+                              <dd className="mono">{drawerDetail.submitted_at || '—'}</dd>
+                            </div>
+                            {drawerDetail.pair_group_id && (
+                              <div>
+                                <dt>Pair Group</dt>
+                                <dd className="mono">{drawerDetail.pair_group_id}</dd>
+                              </div>
+                            )}
+                            {drawerDetail.scenario_type && (
+                              <div>
+                                <dt>Scenario</dt>
+                                <dd className="mono">{drawerDetail.scenario_type}</dd>
+                              </div>
+                            )}
+                            {drawerDetail.submitted_metadata?.register_overrides?.approvals && (
+                              <div>
+                                <dt>Register Override</dt>
+                                <dd className="mono">
+                                  {drawerDetail.submitted_metadata.register_overrides.approvals}
+                                </dd>
+                              </div>
+                            )}
+                          </dl>
+
+                          {drawerDetail.evaluation_history?.length > 0 && (
+                            <div className="audit-trace-box">
+                              <span className="meta-label">History Traceability IDs</span>
+                              <ul className="audit-trace-list">
+                                {drawerDetail.evaluation_history.map((ev) => (
+                                  <li key={`trace-${ev.evaluation_id}`}>
+                                    <code className="mini-code">{ev.evaluation_id}</code>
+                                    <span className="muted small"> · {ev.explanation_source || '—'}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               ) : null}
             </div>

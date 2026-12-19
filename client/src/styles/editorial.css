@@ -574,6 +574,170 @@
   overflow-wrap: anywhere;
 }
 
+.dossier-timestamp {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--navy-muted);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------------------------------
+   Subtle Collapsible "Technical Audit Details" (Dossier & Case Drawer)
+   ------------------------------------------------------------------------- */
+.audit-collapse {
+  padding: 0;
+  gap: 0;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.audit-collapse:hover {
+  border-color: var(--border-default);
+}
+
+.audit-collapse--compact {
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+}
+
+.audit-collapse__toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink-primary);
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+.audit-collapse--compact .audit-collapse__toggle {
+  padding: 11px 13px;
+}
+
+.audit-collapse__toggle:hover {
+  background: var(--bg-subtle);
+}
+
+.audit-collapse--compact .audit-collapse__toggle:hover {
+  background: var(--bg-muted);
+}
+
+.audit-collapse__title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.audit-collapse__title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--navy-950);
+}
+
+.audit-collapse--compact .audit-collapse__title {
+  font-size: 14.5px;
+}
+
+.audit-collapse__hint {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.audit-collapse__chevron {
+  flex-shrink: 0;
+  color: var(--gold-ink);
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.audit-collapse__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.audit-collapse__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 200ms var(--ease-out),
+    opacity 180ms var(--ease-out),
+    visibility 200ms step-end;
+}
+
+.audit-collapse__panel.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows 200ms var(--ease-out),
+    opacity 180ms var(--ease-out),
+    visibility 0ms step-start;
+}
+
+.audit-collapse__inner {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 18px;
+}
+
+.audit-collapse__panel.is-open .audit-collapse__inner {
+  padding: 14px 18px 18px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.audit-collapse--compact .audit-collapse__inner {
+  padding: 0 13px;
+}
+
+.audit-collapse--compact .audit-collapse__panel.is-open .audit-collapse__inner {
+  padding: 12px 13px 14px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.audit-trace-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.audit-collapse--compact .audit-trace-box {
+  background: var(--bg-paper);
+}
+
+.audit-trace-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.audit-trace-outcome {
+  margin-left: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
 .dossier-seal {
   flex-shrink: 0;
   width: 76px;

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import DecisionBadge from './DecisionBadge.jsx';
+import { formatDecisionTimestamp } from '../utils/format.js';
 
 const VERDICT_HEADLINES = {
   approve: 'Request Approved on Verified Evidence',
@@ -10,6 +11,7 @@ const VERDICT_HEADLINES = {
 
 export default function DecisionReview({
   result,
+  decisionTimestamp = null,
   selectedEvidenceId,
   onSelectEvidence,
 }) {
@@ -17,6 +19,8 @@ export default function DecisionReview({
   const [copied, setCopied] = useState(false);
 
   if (!result) return null;
+
+  const formattedTs = formatDecisionTimestamp(decisionTimestamp);
 
   const exactContract = {
     case_id: result.case_id,
@@ -52,6 +56,11 @@ export default function DecisionReview({
           <div className="decision-card__heading">
             <DecisionBadge decision={result.decision} size="lg" />
             <code className="dossier-reason-code">{result.reason_code}</code>
+            {formattedTs && (
+              <span className="dossier-timestamp" title="Decision timestamp">
+                {formattedTs}
+              </span>
+            )}
           </div>
         </div>
 

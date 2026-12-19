@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import PrecedenceStepper from './PrecedenceStepper.jsx';
 import StructuredRecordCard from './StructuredRecordCard.jsx';
+import { ChevronDownIcon } from './Icons.jsx';
+import { formatDecisionTimestamp } from '../utils/format.js';
 
 function lookupRecord(records, id) {
   if (!records || !id) return null;
@@ -23,6 +25,11 @@ export default function EvidenceInspector({
 }) {
   const inspectorRef = useRef(null);
   const [isHighlighted, setIsHighlighted] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(false);
+
+  useEffect(() => {
+    setAuditOpen(false);
+  }, [audit?.evaluation_id]);
 
   useEffect(() => {
     if (!evidenceSelectTick || !inspectorRef.current) return undefined;
@@ -46,6 +53,8 @@ export default function EvidenceInspector({
   const ruleTrace = audit.rule_trace || [];
   const registerStatuses = audit.register_statuses || {};
   const extraction = audit.extraction || {};
+  const formattedTs = formatDecisionTimestamp(audit.created_at);
+  const providerSummary = [extraction.provider, extraction.model].filter(Boolean).join(' · ') || '—';
   const citedRecords = (result.evidence_ids || [])
     .map((id) => lookupRecord(records, id))
     .filter(Boolean);
@@ -182,50 +191,104 @@ export default function EvidenceInspector({
         </div>
       )}
 
-      {/* Pipeline Audit Metadata */}
-      <div className="card">
-        <h2>Audit Metadata</h2>
-        <div className="audit-grid">
-          <div className="audit-stat">
-            <span className="meta-label">Extraction Source</span>
-            <code>{extraction.source || 'n/a'}</code>
-            {extraction.degraded && (
-              <span className="mini-tag mini-tag--warn">
-                fallback ({extraction.error_code || 'degraded'})
-              </span>
+      {/* Collapsible Technical Audit Details (collapsed by default) */}
+      <section className="card audit-collapse" aria-label="Technical Audit Details">
+        <button
+          type="button"
+          className="audit-collapse__toggle"
+          aria-expanded={auditOpen}
+          aria-controls="technical-audit-panel"
+          onClick={() => setAuditOpen((open) => !open)}
+        >
+          <div className="audit-collapse__title-wrap">
+            <span className="audit-collapse__title">Technical Audit Details</span>
+            <span className="audit-collapse__hint">
+              Evaluation ID, provider &amp; processing metadata, policy version, and register state
+            </span>
+          </div>
+          <ChevronDownIcon
+            className={`audit-collapse__chevron ${auditOpen ? 'is-open' : ''}`}
+            width={16}
+            height={16}
+          />
+        </button>
+
+        <div
+          id="technical-audit-panel"
+          className={`audit-collapse__panel ${auditOpen ? 'is-open' : ''}`}
+          aria-hidden={!auditOpen}
+        >
+          <div className="audit-collapse__inner">
+            <div className="audit-grid">
+              <div className="audit-stat">
+                <span className="meta-label">Evaluation ID</span>
+                <code>{audit.evaluation_id || '—'}</code>
+              </div>
+              <div className="audit-stat">
+                <span className="meta-label">Decision Timestamp</span>
+                <code>{formattedTs || '—'}</code>
+              </div>
+              <div className="audit-stat">
+                <span className="meta-label">Policy Version</span>
+                <code>{audit.policy_version || '1.0.0'}</code>
+              </div>
+              <div className="audit-stat">
+                <span className="meta-label">Extraction Source</span>
+                <code>{extraction.source || 'n/a'}</code>
+                {extraction.degraded && (
+                  <span className="mini-tag mini-tag--warn">
+                    fallback ({extraction.error_code || 'degraded'})
+                  </span>
+                )}
+              </div>
+              <div className="audit-stat">
+                <span className="meta-label">Provider / Model</span>
+                <code>{providerSummary}</code>
+              </div>
+              <div className="audit-stat">
+                <span className="meta-label">Explanation Source</span>
+                <code>{audit.explanation_source || 'n/a'}</code>
+                {audit.explanation_fallback_reason && (
+                  <span className="mini-tag mini-tag--warn">
+                    {audit.explanation_fallback_reason}
+                  </span>
+                )}
+              </div>
+              <div className="audit-stat">
+                <span className="meta-label">Approval Register</span>
+                <code>{registerStatuses.approvals?.status || 'unknown'}</code>
+              </div>
+              <div className="audit-stat">
+                <span className="meta-label">Transaction Register</span>
+                <code>{registerStatuses.transactions?.status || 'unknown'}</code>
+              </div>
+              <div className="audit-stat">
+                <span className="meta-label">Stripped Authority Keys</span>
+                <code>
+                  {extraction.stripped_forbidden_fields?.length
+                    ? extraction.stripped_forbidden_fields.join(', ')
+                    : 'none'}
+                </code>
+              </div>
+            </div>
+
+            {ruleTrace.length > 0 && (
+              <div className="audit-trace-box">
+                <span className="meta-label">Processing Trace ({ruleTrace.length} stages)</span>
+                <ol className="audit-trace-list">
+                  {ruleTrace.map((step, idx) => (
+                    <li key={`trace-${idx}`}>
+                      <code className="mini-code">{step.stage || step.rule || `stage_${idx + 1}`}</code>
+                      <span className="audit-trace-outcome">{step.outcome || step.status || 'checked'}</span>
+                      {step.detail && <span className="muted small"> — {step.detail}</span>}
+                    </li>
+                  ))}
+                </ol>
+              </div>
             )}
-          </div>
-          <div className="audit-stat">
-            <span className="meta-label">Explanation Source</span>
-            <code>{audit.explanation_source || 'n/a'}</code>
-            {audit.explanation_fallback_reason && (
-              <span className="mini-tag mini-tag--warn">
-                {audit.explanation_fallback_reason}
-              </span>
-            )}
-          </div>
-          <div className="audit-stat">
-            <span className="meta-label">Policy Version</span>
-            <code>{audit.policy_version || '1.0.0'}</code>
-          </div>
-          <div className="audit-stat">
-            <span className="meta-label">Approval Register</span>
-            <code>{registerStatuses.approvals?.status || 'unknown'}</code>
-          </div>
-          <div className="audit-stat">
-            <span className="meta-label">Transaction Register</span>
-            <code>{registerStatuses.transactions?.status || 'unknown'}</code>
-          </div>
-          <div className="audit-stat">
-            <span className="meta-label">Stripped Authority Keys</span>
-            <code>
-              {extraction.stripped_forbidden_fields?.length
-                ? extraction.stripped_forbidden_fields.join(', ')
-                : 'none'}
-            </code>
           </div>
         </div>
-      </div>
+      </section>
     </section>
   );
 }

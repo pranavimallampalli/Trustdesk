@@ -804,3 +804,35 @@ After every significant implementation task, append a new entry below recording:
   - All 6 backend suites (`phase1-check`, `phase2-check`, `phase3-check`, `phase4-check`, `phase5-e2e-check`, `phase6-audit-check`) -> **PASSED**.
   - **Browser Screenshots Note:** Not captured — Chrome DevTools MCP previously reported `DevToolsActivePort` ENOENT (`C:\Users\Pranavi\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`), so automated screenshots could not run. Manual visual review recommended before pushing/deploying.
   - **Status:** Committed separately on `main`; **not pushed and not deployed** per instruction.
+
+---
+
+### Entry 19 — Audit Metadata Visibility Refinement (Collapsible Technical Details)
+- **Phase:** Frontend Visual Polish (Pre-Deployment)
+- **Date:** 2026-12-19
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  Refine the visibility of audit metadata across TrustDesk.
+  - Keep essential information visible in the Decision Dossier: Case ID, Decision, Reason code, Decision timestamp, Evidence references.
+  - Move secondary technical information into a collapsible section titled "Technical Audit Details" (evaluation IDs, provider metadata, processing details, internal technical references).
+  - Keep evidence IDs accessible and clickable.
+  - Remove redundant technical metadata from dashboard cards and ordinary case summaries.
+  - Ensure the Case Queue detail drawer still provides access to relevant decision history and traceability information.
+  - Use a subtle expand/collapse interaction consistent with the editorial visual design.
+  - Do not remove audit information from API responses/stored records or modify backend code, API contracts, or env vars.
+  - Do not push or deploy. Run frontend build and relevant regression checks. Commit separately only after verification.
+  ```
+- **Changes `[Summary]`:**
+  - Added `client/src/utils/format.js` (`formatDecisionTimestamp`) and `ChevronDownIcon` in `client/src/components/Icons.jsx`.
+  - `client/src/App.jsx` & `client/src/components/DecisionReview.jsx`: Kept `Case ID`, `Decision`, `Reason code`, formatted **Decision timestamp** (preferring persisted `latest_evaluation.created_at` from DB), reviewer explanation, and clickable `evidence_ids` prominently visible in the Decision Dossier masthead/body.
+  - `client/src/components/EvidenceInspector.jsx`: Replaced the always-open Audit Metadata card with a collapsible **"Technical Audit Details"** section (default collapsed, resets when switching evaluations, `aria-expanded` / `aria-controls`) containing Evaluation ID, Decision Timestamp, Policy Version, Extraction Source, Provider / Model, Explanation Source, Register States, Stripped Authority Keys, and Processing Trace (`rule_trace`).
+  - `client/src/components/OverviewDashboard.jsx`: Removed `reason_code` badges from Recent Evaluation Activity rows and replaced the raw LLM provider slug on `03 · System Integrity` with reviewer-facing `Review Basis: Evidence-only`.
+  - `client/src/components/CaseQueueView.jsx`: Simplified ordinary queue rows (`case_id`, `DecisionBadge`, message excerpt, timestamp, evidence ref count); preserved Decision History timeline inside the detail drawer and placed IDs/source/policy/submission references in a matching collapsible **"Technical Audit Details"** drawer section.
+  - `client/src/styles/editorial.css`: Added smooth editorial grid-row expand/collapse styles (respects `prefers-reduced-motion`).
+- **Outcome & Verification `[Summary]`:**
+  - `npm --prefix client run build` -> **PASSED** (`3.00s`, 49 modules; CSS `59.70 kB` / `10.59 kB` gzip; JS `302.63 kB` / `88.86 kB` gzip).
+  - Secret scan (`client/src`, `client/dist`) -> **PASSED** (`SECRET_SCAN_CLEAN`).
+  - Backend/config immutability (`git diff --stat 4ff944c -- server/ api/ vercel.json .env.example`) -> **CLEAN** (zero changes).
+  - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
+  - Local preview server (`http://localhost:4173`) verified serving updated bundle (`index-CrMLyt48.js`) with `/api/health` OK.
+  - **Status:** Committed separately on `main`; **not pushed and not deployed** per instruction.

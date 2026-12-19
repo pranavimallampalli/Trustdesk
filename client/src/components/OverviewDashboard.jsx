@@ -304,9 +304,6 @@ export default function OverviewDashboard({
                       <div className="activity-row__top">
                         <code className="activity-row__id">{c.case_id}</code>
                         <DecisionBadge decision={ev?.decision} size="sm" />
-                        {ev?.reason_code && (
-                          <code className="mini-code">{ev.reason_code}</code>
-                        )}
                       </div>
                       <p className="activity-row__msg">{c.customer_message}</p>
                     </div>
@@ -394,8 +391,8 @@ export default function OverviewDashboard({
                 <dd>{health?.policies_loaded ?? '—'}</dd>
               </div>
               <div>
-                <dt>Claim Extractor</dt>
-                <dd>{health?.llm_provider || '—'}</dd>
+                <dt>Review Basis</dt>
+                <dd>Evidence-only</dd>
               </div>
               <div>
                 <dt>Authority</dt>

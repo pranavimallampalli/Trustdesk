@@ -133,3 +133,11 @@ export function SearchIcon(props) {
     </svg>
   );
 }
+
+export function ChevronDownIcon(props) {
+  return (
+    <svg {...iconProps} {...props}>
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
