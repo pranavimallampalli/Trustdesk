@@ -1071,3 +1071,37 @@ After every significant implementation task, append a new entry below recording:
   - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
   - **Browser QA Note:** Interactive browser verification should be performed manually because Chrome DevTools MCP is not connected (`DevToolsActivePort` unavailable).
   - **Status:** Committed on `redesign-review` in 3 focused commits; **not pushed to `main` and not deployed**.
+
+
+---
+
+### Entry 28 — Hybrid Structural Redesign: Horizontal Editorial Desk + Persistent Right Inspector (`redesign-review`)
+- **Phase:** TrustDesk 2.0 Structural UI Redesign
+- **Date:** 2026-12-20
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  Implement the RECOMMENDED HYBRID:
+  - Direction A: Horizontal Editorial Desk (remove permanent desktop left sidebar; horizontal masthead with TrustDesk logo, Workspace, Investigations, Evidence Library, New Investigation, Refresh; accessible mobile menu).
+  - Workspace: full-width editorial workspace with introductory brief + Start Investigation, asymmetric ruled registers (Needs Attention, Recent Decisions), slim horizontal authoritative sources strip. No repetitive cards or fake stats.
+  - New Investigation: dedicated full-workspace 65%/35% experience (not a narrow drawer). Large customer complaint editor left, optional metadata + 3-step verification + Begin Investigation right, Back to Workspace, empty inputs, verbatim customer_message.
+  - Investigation Dossier: split-stage workspace with left main (original complaint, ReconciliationLedger, contextual paired comparison, collapsible Technical Audit) and sticky right inspector (final verdict, reason code, explanation, vertical policy gate trace, live Record Inspector, Explore this decision).
+  - Decision Sandbox: dedicated full-width workspace state when Explore this decision is selected (not a collapsed accordion), preserving all 5 scenarios, strict baseline parity, different-gate comparison, and SIMULATED · NOT SAVED treatment.
+  - Palette: #343B39, #345B57, #A65F4C, #E5CFA9, #A7AD96, #E7DFD0 on neutral stone.
+  - Branch: redesign-review. Do not modify backend, merge to main, deploy, or push without approval.
+  ```
+- **Changes `[Summary]`:**
+  - `client/src/components/AppShell.jsx`: Replaced the permanent desktop left sidebar with a single-row **Horizontal Editorial Masthead** (`TrustDesk`, `Workspace`, `Investigations`, `Evidence Library`, engine dot, `Refresh`, **`+ New Investigation`**) and an accessible mobile dropdown sheet (`#mobile-nav-sheet`, `Escape` focus return).
+  - `client/src/components/OverviewDashboard.jsx`: Rebuilt as a full-width **ruled editorial Workspace** (Band 1 brief + `Start Investigation`, Band 2 asymmetric 62%/38% `Needs Attention` numbered index + `Recent Decisions` compact ledger, Band 3 slim horizontal `ws-library-strip`). Zero card grids, zero donut charts, zero gradients.
+  - `client/src/components/NewInvestigationView.jsx` *(new)*: Dedicated full-workspace **65% / 35%** intake page (`intake-split`) with a large `rows={12}` customer complaint editor, verbatim integrity note, optional explicit sample scenario loader, sticky right metadata & 3-step verification rail, `Begin Investigation` button, and `← Back to Workspace`.
+  - `client/src/components/InvestigationDossierView.jsx` *(new)*: Persistent verdict ribbon with `Dossier` / `Decision Sandbox` stage switcher; **split-stage** dossier (62% main stage with `ReconciliationLedger`, contextual `PairedCasesView`, and collapsed `Technical Audit Details` | 38% sticky right inspector with final verdict, `Explore this decision`, clickable evidence IDs, vertical **Policy Gate Trace**, and live **Record Inspector**); plus full-width **Decision Sandbox** workspace stage.
+  - `client/src/components/DecisionSandboxPanel.jsx`: Added `embeddedStage = false` prop so the dedicated Sandbox stage renders directly expanded without a redundant collapse toggle.
+  - `client/src/App.jsx`: Orchestrated `workspace`, `new`, `investigations`, `investigation`, and `library` views with `stageMode: 'dossier' | 'sandbox'` (replaced `InvestigationLauncher` with `NewInvestigationView`).
+  - `client/src/styles/app.css`: Added Section 15 styles for the horizontal masthead, mobile sheet, ruled Workspace bands, 65%/35% intake page, sticky verdict ribbon, split-stage dossier, vertical policy gate trace, and responsive breakpoints (`<= 1120px`, `<= 860px`, `<= 640px`).
+- **Outcome & Verification `[Summary]`:**
+  - `npm --prefix client run build` -> **PASSED** (`813ms`, 52 modules; CSS `66.30 kB` / `11.15 kB` gzip, JS `349.83 kB` / `100.05 kB` gzip).
+  - `node client/tests/decision-sandbox-check.mjs` -> **PASSED** (all 8 categories verified).
+  - All 6 backend suites (`phase1-check`, `phase2-check`, `phase3-check`, `phase4-check`, `phase5-e2e-check`, `phase6-audit-check`) -> **PASSED**.
+  - Secret scan (`client/src`, `client/dist`) -> **PASSED** (`SECRET_SCAN_CLEAN`).
+  - Protected paths (`server/`, `api/`, `vercel.json`, `.env.example`, `client/src/utils/decisionSandbox.js`, `client/src/utils/reconciliation.js`) -> **UNCHANGED**.
+  - **Browser QA Note:** Visual inspection in Chrome requires a manual check at `http://localhost:4173` (Chrome DevTools MCP `DevToolsActivePort` not connected).
+  - **Status:** Committed on `redesign-review`; **not pushed, not merged to `main`, and not deployed**.
