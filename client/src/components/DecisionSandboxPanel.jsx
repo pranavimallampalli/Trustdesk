@@ -26,15 +26,26 @@ export default function DecisionSandboxPanel({
   audit,
   records,
   customerMessage = '',
+  isOpen: controlledOpen,
+  onToggleOpen = null,
   onSelectEvidence,
 }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
 
+  const isControlled = typeof controlledOpen === 'boolean';
+  const isOpen = isControlled ? controlledOpen : internalOpen;
+
+  function setOpen(next) {
+    if (onToggleOpen) onToggleOpen(next);
+    if (!isControlled) setInternalOpen(next);
+  }
+
+  // Clear selected scenarios whenever switching investigations
   useEffect(() => {
-    setIsOpen(false);
     setSelectedIds([]);
-  }, [result?.case_id, audit?.evaluation_id]);
+    if (!isControlled) setInternalOpen(false);
+  }, [result?.case_id, audit?.evaluation_id, isControlled]);
 
   const baselineInfo = useMemo(
     () =>
@@ -61,8 +72,6 @@ export default function DecisionSandboxPanel({
     });
   }, [baselineInfo, records, selectedIds]);
 
-  if (!result || !audit) return null;
-
   function toggleScenario(id) {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
@@ -73,29 +82,51 @@ export default function DecisionSandboxPanel({
     setSelectedIds([]);
   }
 
+  // Never silently return null — explain clearly if exploration data is missing
+  if (!result || !audit) {
+    return (
+      <section className="panel sandbox-shell" aria-label="Decision Sandbox">
+        <div className="sandbox-shell__head">
+          <div>
+            <p className="kicker kicker--terracotta">Counterfactual Laboratory</p>
+            <h2 className="panel__title-serif">Decision Sandbox</h2>
+          </div>
+        </div>
+        <p className="muted">
+          Decision exploration is unavailable because this investigation does not yet have a
+          complete evaluation result and audit record.
+        </p>
+      </section>
+    );
+  }
+
   return (
-    <section className="card sandbox-shell" aria-label="Decision Sandbox Counterfactual Laboratory">
+    <section
+      id="decision-sandbox-section"
+      className="panel sandbox-shell"
+      aria-label="Decision Sandbox Counterfactual Laboratory"
+    >
       <div className="sandbox-shell__head">
         <div>
           <div className="sandbox-shell__kicker-row">
-            <span className="sandbox-tag">Counterfactual Laboratory</span>
-            <span className="sandbox-mode-pill">Isolated · Zero DB Writes · No LLM</span>
+            <span className="kicker kicker--terracotta">Counterfactual Laboratory</span>
+            <span className="sandbox-mode-pill mono">Isolated · No DB Writes · No LLM</span>
           </div>
-          <h2>Decision Sandbox</h2>
+          <h2 className="panel__title-serif">Decision Sandbox</h2>
           <p className="muted small">
-            Test how hypothetical changes to authoritative evidence alter deterministic policy gates
-            without modifying records or the saved verdict.
+            Explore how hypothetical changes to authoritative evidence alter deterministic policy
+            gates without modifying records or the saved verdict.
           </p>
         </div>
 
         <button
           type="button"
-          className={`btn btn--sm ${isOpen ? 'btn--ghost' : 'btn--primary'}`}
+          className={`btn btn--sm ${isOpen ? 'btn--secondary' : 'btn--primary'}`}
           aria-expanded={isOpen}
           aria-controls="decision-sandbox-lab"
-          onClick={() => setIsOpen((v) => !v)}
+          onClick={() => setOpen(!isOpen)}
         >
-          {isOpen ? 'Close Sandbox' : 'Open What-If Sandbox'}
+          {isOpen ? 'Collapse Sandbox' : 'Explore this decision'}
         </button>
       </div>
 
@@ -124,16 +155,15 @@ export default function DecisionSandboxPanel({
                     : 'LIVE SESSION BASELINE (PARITY VERIFIED)'}
                 </span>
                 <span>
-                  Original verdict and authoritative database records remain strictly immutable.
+                  Original verdict and authoritative database records remain immutable.
                 </span>
               </div>
 
-              {/* A & C: Original Verdict vs Hypothetical Simulation */}
               <div className="sandbox-compare-grid">
                 <div className="sandbox-panel sandbox-panel--original">
                   <div className="sandbox-panel__head">
-                    <span className="meta-label">A · Original Decision (Immutable)</span>
-                    <span className="status-tag status-tag--verified">Saved Verdict</span>
+                    <span className="meta-label">Original Saved Decision</span>
+                    <span className="status-tag status-tag--verified">Immutable</span>
                   </div>
                   <div className="sandbox-verdict-row">
                     <DecisionBadge decision={result.decision} size="md" />
@@ -144,7 +174,7 @@ export default function DecisionSandboxPanel({
 
                 <div className="sandbox-panel sandbox-panel--simulated">
                   <div className="sandbox-panel__head">
-                    <span className="meta-label">C · Simulation</span>
+                    <span className="meta-label">Simulated Decision</span>
                     <span className="sandbox-unsaved-badge">SIMULATED · NOT SAVED</span>
                   </div>
                   {simulation ? (
@@ -157,21 +187,20 @@ export default function DecisionSandboxPanel({
                     </>
                   ) : (
                     <p className="small muted empty-note">
-                      Select one or more hypothetical evidence changes below to run the
-                      deterministic policy engine in isolation.
+                      Select one or more hypothetical evidence scenarios below to recalculate the
+                      deterministic outcome in memory.
                     </p>
                   )}
                 </div>
               </div>
 
-              {/* B & E: Hypothetical Evidence Controls */}
               <div className="sandbox-controls-box">
                 <div className="sandbox-controls-box__head">
-                  <span className="meta-label">B · Hypothetical Evidence</span>
+                  <span className="meta-label">Hypothetical Evidence Scenarios</span>
                   <div className="sandbox-btn-row">
                     <button
                       type="button"
-                      className="btn btn--ghost btn--sm"
+                      className="btn btn--secondary btn--sm"
                       disabled={selectedIds.length === 0}
                       onClick={resetSimulation}
                     >
@@ -193,7 +222,11 @@ export default function DecisionSandboxPanel({
                     No applicable counterfactual toggles for this case&apos;s retrieved evidence.
                   </p>
                 ) : (
-                  <div className="sandbox-scenario-grid" role="group" aria-label="Counterfactual scenarios">
+                  <div
+                    className="sandbox-scenario-grid"
+                    role="group"
+                    aria-label="Counterfactual scenarios"
+                  >
                     {scenarios.map((sc) => {
                       const active = selectedIds.includes(sc.id);
                       return (
@@ -213,11 +246,10 @@ export default function DecisionSandboxPanel({
                 )}
               </div>
 
-              {/* D: Decision Difference & Gate Divergence */}
               {simulation && (
                 <div className="sandbox-diff-box">
                   <div className="sandbox-panel__head">
-                    <span className="meta-label">D · Decision Difference</span>
+                    <span className="meta-label">Decision Difference</span>
                     <span className="sandbox-unsaved-badge">
                       {simulation.decisionChanged ? 'OUTCOME CHANGED' : 'OUTCOME UNCHANGED'}
                     </span>
@@ -284,7 +316,8 @@ export default function DecisionSandboxPanel({
                             <span className="sandbox-diff-label">{d.label}</span>
                             <code className="mini-code">{d.recordId}</code>
                             <span className="mono small">
-                              Original: {d.originalValue} → Simulated: <strong>{d.simulatedValue}</strong>
+                              Original: {d.originalValue} → Simulated:{' '}
+                              <strong>{d.simulatedValue}</strong>
                             </span>
                           </li>
                         ))}
@@ -292,7 +325,6 @@ export default function DecisionSandboxPanel({
                     </div>
                   )}
 
-                  {/* Reuse existing Evidence Reconciliation Ledger in simulated frame */}
                   <div className="sandbox-ledger-wrap">
                     <div className="sandbox-ledger-banner">
                       <span className="sandbox-unsaved-badge">SIMULATED · NOT SAVED</span>

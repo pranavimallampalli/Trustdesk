@@ -1,16 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import DecisionBadge from './DecisionBadge.jsx';
-import { ChevronDownIcon, CloseIcon, SearchIcon } from './Icons.jsx';
+import { ChevronDownIcon, CloseIcon, LabIcon, SearchIcon } from './Icons.jsx';
 import { fetchCaseDetail } from '../api.js';
 import { formatDecisionTimestamp } from '../utils/format.js';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
+  { key: 'pending', label: 'Pending' },
   { key: 'approve', label: 'Approve' },
   { key: 'reject', label: 'Reject' },
   { key: 'request_info', label: 'Request Info' },
   { key: 'escalate', label: 'Escalate' },
-  { key: 'pending', label: 'Pending' },
 ];
 
 export default function CaseQueueView({
@@ -21,8 +21,9 @@ export default function CaseQueueView({
   isLoading,
   loadError,
   onRetry,
-  onInspectInWorkbench,
-  onOpenComposer,
+  onInspectInvestigation,
+  onExploreInvestigation,
+  onOpenLauncher,
   onEvaluateExplicit,
   isSubmitting,
 }) {
@@ -70,11 +71,11 @@ export default function CaseQueueView({
     setDrawerDetail(null);
     setDrawerAuditOpen(false);
     try {
-      // STRICTLY read-only GET — NEVER triggers POST /api/evaluate
+      // Strictly read-only GET — NEVER triggers POST /api/evaluate
       const detail = await fetchCaseDetail(caseId);
       setDrawerDetail(detail);
     } catch (err) {
-      setDrawerError(err.message || 'Unable to load case details.');
+      setDrawerError(err.message || 'Unable to load investigation details.');
     } finally {
       setDrawerLoading(false);
     }
@@ -82,11 +83,11 @@ export default function CaseQueueView({
 
   const filterCounts = {
     all: summaryCounts.total,
+    pending: summaryCounts.pending,
     approve: summaryCounts.approve,
     reject: summaryCounts.reject,
     request_info: summaryCounts.request_info,
     escalate: summaryCounts.escalate,
-    pending: summaryCounts.pending,
   };
 
   const visibleCases = useMemo(() => {
@@ -136,9 +137,9 @@ export default function CaseQueueView({
 
   if (loadError && cases.length === 0) {
     return (
-      <section className="card state-card--error" role="alert">
-        <h2>Unable to load case queue</h2>
-        <p className="muted small">{loadError}</p>
+      <section className="panel panel--error" role="alert">
+        <h2 className="panel__title-serif">Unable to load investigations</h2>
+        <p className="muted">{loadError}</p>
         <div>
           <button type="button" className="btn btn--primary btn--sm" onClick={onRetry}>
             Retry
@@ -149,24 +150,23 @@ export default function CaseQueueView({
   }
 
   return (
-    <div className="queue-layout">
-      <section className="card queue-card">
-        {/* Toolbar: Search + Sort */}
-        <div className="queue-toolbar">
+    <div className="investigations-page">
+      <section className="panel" aria-label="Investigations register">
+        <div className="toolbar">
           <div className="search-field">
             <SearchIcon className="search-field__icon" width={16} height={16} />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search case ID, order, reason code, evidence ID, or message…"
-              aria-label="Search cases"
+              placeholder="Search case ID, customer, order, reason code, or statement…"
+              aria-label="Search investigations"
             />
           </div>
 
-          <div className="queue-toolbar__meta">
+          <div>
             <label htmlFor="queue-sort" className="sr-only">
-              Sort cases
+              Sort investigations
             </label>
             <select
               id="queue-sort"
@@ -181,8 +181,7 @@ export default function CaseQueueView({
           </div>
         </div>
 
-        {/* Decision Status Filter Chips with Count Badges */}
-        <div className="chip-bar" role="group" aria-label="Filter cases by decision">
+        <div className="chip-bar" role="group" aria-label="Filter investigations by status">
           {FILTERS.map((f) => {
             const active = activeFilter === f.key;
             return (
@@ -194,13 +193,12 @@ export default function CaseQueueView({
                 onClick={() => onFilterChange(f.key)}
               >
                 <span>{f.label}</span>
-                <span className="filter-chip__count">{filterCounts[f.key] ?? 0}</span>
+                <span className="filter-chip__count mono">{filterCounts[f.key] ?? 0}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Queue Rows */}
         {isLoading && cases.length === 0 ? (
           <div className="stack" aria-busy="true">
             {[0, 1, 2, 3, 4].map((i) => (
@@ -208,14 +206,14 @@ export default function CaseQueueView({
             ))}
           </div>
         ) : visibleCases.length === 0 ? (
-          <div className="state-empty">
-            <p className="state-empty__title">No matching cases</p>
-            <p className="muted small">
-              Try clearing your search query or switching to a different decision filter.
+          <div className="empty-block">
+            <p className="empty-block__title">No matching investigations</p>
+            <p className="muted">
+              Clear your search query or switch to a different status filter.
             </p>
             <button
               type="button"
-              className="btn btn--ghost btn--sm"
+              className="btn btn--secondary btn--sm"
               onClick={() => {
                 setSearch('');
                 onFilterChange('all');
@@ -225,53 +223,68 @@ export default function CaseQueueView({
             </button>
           </div>
         ) : (
-          <div className="queue-list" role="list">
-            {visibleCases.map((c) => {
-              const ev = c.latest_evaluation;
-              const isSelected = selectedCaseId === c.case_id;
-              return (
-                <button
-                  key={c.case_id}
-                  type="button"
-                  role="listitem"
-                  className={`queue-row ${isSelected ? 'is-selected' : ''}`}
-                  aria-expanded={isSelected}
-                  onClick={(e) => openDrawer(c.case_id, e.currentTarget)}
-                >
-                  <div className="queue-row__head">
-                    <div className="queue-row__ids">
-                      <code className="queue-row__case-id">{c.case_id}</code>
-                    </div>
-                    <DecisionBadge decision={ev?.decision} size="sm" />
-                  </div>
-
-                  <p className="queue-row__msg">{c.customer_message}</p>
-
-                  <div className="queue-row__foot">
-                    {ev ? (
-                      <>
-                        {formatDecisionTimestamp(ev.created_at) && (
-                          <span className="muted small mono">
-                            {formatDecisionTimestamp(ev.created_at)}
-                          </span>
+          <div className="register-wrap">
+            <table className="register-table">
+              <thead>
+                <tr>
+                  <th>Case ID</th>
+                  <th>Customer</th>
+                  <th>Status</th>
+                  <th>Decision</th>
+                  <th>Last Activity</th>
+                  <th className="col-action">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleCases.map((c) => {
+                  const ev = c.latest_evaluation;
+                  const isSelected = selectedCaseId === c.case_id;
+                  const ts = formatDecisionTimestamp(ev?.created_at || c.created_at);
+                  return (
+                    <tr
+                      key={c.case_id}
+                      className={isSelected ? 'is-selected' : ''}
+                      onClick={(e) => openDrawer(c.case_id, e.currentTarget)}
+                    >
+                      <td className="cell-id">
+                        <code className="mono">{c.case_id}</code>
+                        {c.pair_group_id && (
+                          <span className="cell-sub">Paired exhibit</span>
                         )}
-                        <span className="muted small">
-                          {ev.evidence_ids?.length || 0} evidence ref{(ev.evidence_ids?.length || 0) === 1 ? '' : 's'}
+                      </td>
+                      <td className="mono cell-customer">{c.customer_id || '—'}</td>
+                      <td>
+                        <span className={`state-pill ${ev ? 'state-pill--evaluated' : 'state-pill--pending'}`}>
+                          {ev ? 'Evaluated' : 'Pending'}
                         </span>
-                      </>
-                    ) : (
-                      <span className="muted small">Awaiting explicit evaluation</span>
-                    )}
-                    <span className="queue-row__cta">View details →</span>
-                  </div>
-                </button>
-              );
-            })}
+                      </td>
+                      <td>
+                        <DecisionBadge decision={ev?.decision} size="sm" />
+                      </td>
+                      <td className="cell-time mono">{ts || c.submitted_at || '—'}</td>
+                      <td className="col-action">
+                        <button
+                          type="button"
+                          className="link-action"
+                          aria-expanded={isSelected}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openDrawer(c.case_id, e.currentTarget);
+                          }}
+                        >
+                          Open →
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </section>
 
-      {/* Slide-Over Detail Drawer */}
+      {/* Read-only Investigation Detail Drawer */}
       {selectedCaseId && (
         <>
           <div
@@ -287,17 +300,19 @@ export default function CaseQueueView({
           >
             <div className="drawer__head">
               <div>
-                <p className="eyebrow">Case Record</p>
-                <h2 id="case-drawer-title" className="mono">{selectedCaseId}</h2>
+                <p className="kicker kicker--sand">Investigation Summary</p>
+                <h2 id="case-drawer-title" className="drawer__title-mono mono">
+                  {selectedCaseId}
+                </h2>
               </div>
               <button
                 ref={drawerCloseRef}
                 type="button"
-                className="icon-btn"
-                aria-label="Close case details"
+                className="icon-btn icon-btn--on-dark"
+                aria-label="Close investigation summary"
                 onClick={closeDrawer}
               >
-                <CloseIcon />
+                <CloseIcon width={16} height={16} />
               </button>
             </div>
 
@@ -309,11 +324,11 @@ export default function CaseQueueView({
                   <div className="skeleton skeleton--row" />
                 </div>
               ) : drawerError ? (
-                <div className="card state-card--error" role="alert">
+                <div className="panel panel--error" role="alert">
                   <p className="small">{drawerError}</p>
                   <button
                     type="button"
-                    className="btn btn--ghost btn--sm"
+                    className="btn btn--secondary btn--sm"
                     onClick={() => openDrawer(selectedCaseId)}
                   >
                     Retry
@@ -321,12 +336,11 @@ export default function CaseQueueView({
                 </div>
               ) : drawerDetail ? (
                 <div className="stack">
-                  {/* Status Banner */}
                   <div className="drawer-section">
-                    <span className="meta-label">Decision Summary</span>
+                    <span className="meta-label">Evaluation Status</span>
                     {drawerDetail.latest_evaluation ? (
                       <>
-                        <div className="pill-row" style={{ alignItems: 'center' }}>
+                        <div className="pill-row">
                           <DecisionBadge
                             decision={drawerDetail.latest_evaluation.decision}
                             size="md"
@@ -345,30 +359,28 @@ export default function CaseQueueView({
                       <div className="pending-callout">
                         <DecisionBadge decision="pending" size="md" />
                         <p className="small muted">
-                          Opening this case did not trigger evaluation. Run evaluation explicitly
-                          below or open it in the workbench composer.
+                          Opening this investigation did not trigger evaluation. Begin
+                          investigation explicitly when ready.
                         </p>
                       </div>
                     )}
                   </div>
 
-                  {/* Untrusted Customer Statement */}
                   <div className="drawer-section">
                     <div className="panel-heading">
-                      <span className="meta-label">Customer Statement</span>
-                      <span className="status-tag status-tag--unverified">Untrusted</span>
+                      <span className="meta-label">Original Customer Message</span>
+                      <span className="status-tag status-tag--unverified">Unverified</span>
                     </div>
                     <blockquote className="statement-box">
                       {drawerDetail.customer_message}
                     </blockquote>
                   </div>
 
-                  {/* Latest Explanation & Evidence Refs */}
                   {drawerDetail.latest_evaluation && (
                     <>
                       <div className="drawer-section">
                         <span className="meta-label">Reviewer Explanation</span>
-                        <p className="small editorial-prose">
+                        <p className="small">
                           {drawerDetail.latest_evaluation.reviewer_explanation}
                         </p>
                       </div>
@@ -403,10 +415,9 @@ export default function CaseQueueView({
                         </div>
                       )}
 
-                      {/* Decision History */}
                       <div className="drawer-section">
                         <span className="meta-label">
-                          Decision History ({drawerDetail.evaluation_history?.length || 0})
+                          Evaluation History ({drawerDetail.evaluation_history?.length || 0})
                         </span>
                         <ul className="history-list">
                           {(drawerDetail.evaluation_history || []).map((ev) => (
@@ -415,10 +426,13 @@ export default function CaseQueueView({
                                 <DecisionBadge decision={ev.decision} size="sm" />
                                 <code className="mini-code">{ev.reason_code}</code>
                               </div>
-                              <div className="history-item__meta">
+                              <div className="history-item__meta mono">
                                 <span>{formatDecisionTimestamp(ev.created_at) || '—'}</span>
                                 <span>·</span>
-                                <span>{ev.evidence_ids?.length || 0} evidence ref{(ev.evidence_ids?.length || 0) === 1 ? '' : 's'}</span>
+                                <span>
+                                  {ev.evidence_ids?.length || 0} ref
+                                  {(ev.evidence_ids?.length || 0) === 1 ? '' : 's'}
+                                </span>
                               </div>
                             </li>
                           ))}
@@ -427,7 +441,6 @@ export default function CaseQueueView({
                     </>
                   )}
 
-                  {/* Collapsible Technical Audit Details inside drawer */}
                   <div className="drawer-section">
                     <div className="audit-collapse audit-collapse--compact">
                       <button
@@ -487,12 +500,6 @@ export default function CaseQueueView({
                                 <dd className="mono">{drawerDetail.pair_group_id}</dd>
                               </div>
                             )}
-                            {drawerDetail.scenario_type && (
-                              <div>
-                                <dt>Scenario</dt>
-                                <dd className="mono">{drawerDetail.scenario_type}</dd>
-                              </div>
-                            )}
                             {drawerDetail.submitted_metadata?.register_overrides?.approvals && (
                               <div>
                                 <dt>Register Override</dt>
@@ -502,20 +509,6 @@ export default function CaseQueueView({
                               </div>
                             )}
                           </dl>
-
-                          {drawerDetail.evaluation_history?.length > 0 && (
-                            <div className="audit-trace-box">
-                              <span className="meta-label">History Traceability IDs</span>
-                              <ul className="audit-trace-list">
-                                {drawerDetail.evaluation_history.map((ev) => (
-                                  <li key={`trace-${ev.evaluation_id}`}>
-                                    <code className="mini-code">{ev.evaluation_id}</code>
-                                    <span className="muted small"> · {ev.explanation_source || '—'}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
                         </div>
                       </div>
                     </div>
@@ -524,7 +517,6 @@ export default function CaseQueueView({
               ) : null}
             </div>
 
-            {/* Drawer Actions */}
             {drawerDetail && (
               <div className="drawer__foot">
                 {drawerDetail.latest_evaluation ? (
@@ -533,7 +525,7 @@ export default function CaseQueueView({
                       type="button"
                       className="btn btn--primary btn--grow"
                       onClick={() => {
-                        onInspectInWorkbench(drawerDetail);
+                        onInspectInvestigation(drawerDetail);
                         setSelectedCaseId(null);
                       }}
                     >
@@ -541,13 +533,14 @@ export default function CaseQueueView({
                     </button>
                     <button
                       type="button"
-                      className="btn btn--ghost"
+                      className="btn btn--secondary"
                       onClick={() => {
-                        onOpenComposer(drawerDetail);
+                        onExploreInvestigation(drawerDetail);
                         setSelectedCaseId(null);
                       }}
                     >
-                      Re-open in Composer
+                      <LabIcon width={15} height={15} />
+                      <span>Explore this decision</span>
                     </button>
                   </>
                 ) : (
@@ -562,17 +555,17 @@ export default function CaseQueueView({
                         await onEvaluateExplicit(target);
                       }}
                     >
-                      {isSubmitting ? 'Evaluating…' : 'Evaluate Case'}
+                      {isSubmitting ? 'Investigating…' : 'Begin Investigation'}
                     </button>
                     <button
                       type="button"
-                      className="btn btn--ghost"
+                      className="btn btn--secondary"
                       onClick={() => {
-                        onOpenComposer(drawerDetail);
+                        onOpenLauncher(drawerDetail);
                         setSelectedCaseId(null);
                       }}
                     >
-                      Open in Composer
+                      Open in Launcher
                     </button>
                   </>
                 )}

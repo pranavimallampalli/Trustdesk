@@ -121,8 +121,8 @@ export default function ReferenceRecordsView({ records, isLoading, loadError, on
 
   return (
     <div className="stack">
-      <section className="card">
-        <div className="queue-toolbar">
+      <section className="panel" aria-label="Evidence Library filters">
+        <div className="toolbar">
           <div className="search-field">
             <SearchIcon className="search-field__icon" width={16} height={16} />
             <input
@@ -130,7 +130,7 @@ export default function ReferenceRecordsView({ records, isLoading, loadError, on
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search policy ID, order ref, category, source system, or rule…"
-              aria-label="Search reference records"
+              aria-label="Search evidence library"
             />
           </div>
 

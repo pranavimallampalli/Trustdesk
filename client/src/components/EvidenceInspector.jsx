@@ -25,8 +25,12 @@ export default function EvidenceInspector({
   selectedEvidenceId,
   evidenceSelectTick = 0,
   onSelectEvidence,
+  sandboxOpen = false,
+  sandboxFocusTick = 0,
+  onToggleSandbox,
 }) {
   const inspectorRef = useRef(null);
+  const sandboxRef = useRef(null);
   const [isHighlighted, setIsHighlighted] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
 
@@ -45,6 +49,16 @@ export default function EvidenceInspector({
     const t = setTimeout(() => setIsHighlighted(false), 700);
     return () => clearTimeout(t);
   }, [evidenceSelectTick]);
+
+  useEffect(() => {
+    if (!sandboxFocusTick || !sandboxRef.current) return undefined;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    sandboxRef.current.scrollIntoView({
+      behavior: reduced ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    return undefined;
+  }, [sandboxFocusTick]);
 
   if (!audit || !result) return null;
 
@@ -74,8 +88,8 @@ export default function EvidenceInspector({
     lookupRecord(records, selectedEvidenceId) || citedRecords[0] || null;
 
   return (
-    <section className="stack">
-      {/* Visual Centerpiece: 3-Column Evidence Reconciliation Ledger */}
+    <div className="stack-lg">
+      {/* Evidence Reconciliation Ledger */}
       <ReconciliationLedger
         audit={audit}
         records={records}
@@ -84,27 +98,33 @@ export default function EvidenceInspector({
         onSelectEvidence={onSelectEvidence}
       />
 
-      {/* Horizontal Deterministic Precedence Stepper */}
+      {/* Deterministic Policy Checks */}
       <PrecedenceStepper ruleTrace={ruleTrace} decision={result.decision} />
 
-      {/* Counterfactual Decision Sandbox Laboratory */}
-      <DecisionSandboxPanel
-        result={result}
-        audit={audit}
-        records={records}
-        customerMessage={customerMessage}
-        onSelectEvidence={onSelectEvidence}
-      />
+      {/* Decision Sandbox Counterfactual Laboratory */}
+      <div ref={sandboxRef}>
+        <DecisionSandboxPanel
+          result={result}
+          audit={audit}
+          records={records}
+          customerMessage={customerMessage}
+          isOpen={sandboxOpen}
+          onToggleOpen={onToggleSandbox}
+          onSelectEvidence={onSelectEvidence}
+        />
+      </div>
 
-      {/* Structured Policy / Transaction / Approval Evidence Card */}
+      {/* Evidence Record Inspector */}
       {inspectedRecord && (
-        <div
+        <section
           ref={inspectorRef}
-          className={`card record-inspector-card ${isHighlighted ? 'is-highlighted' : ''}`}
+          className={`panel record-inspector-card ${isHighlighted ? 'is-highlighted' : ''}`}
+          aria-label="Evidence Record Inspector"
         >
-          <div className="card__header">
+          <div className="panel__head">
             <div>
-              <h2>Evidence Record Inspector</h2>
+              <p className="kicker">Source Inspection</p>
+              <h2 className="panel__title-serif">Evidence Record Inspector</h2>
               <p className="muted small">
                 Structured view of cited authoritative policy, transaction, and approval records.
               </p>
@@ -125,11 +145,11 @@ export default function EvidenceInspector({
             )}
           </div>
           <StructuredRecordCard record={inspectedRecord} />
-        </div>
+        </section>
       )}
 
-      {/* Collapsible Technical Audit Details (collapsed by default) */}
-      <section className="card audit-collapse" aria-label="Technical Audit Details">
+      {/* Technical Audit Details (collapsed by default) */}
+      <section className="panel audit-collapse" aria-label="Technical Audit Details">
         <button
           type="button"
           className="audit-collapse__toggle"
@@ -140,7 +160,7 @@ export default function EvidenceInspector({
           <div className="audit-collapse__title-wrap">
             <span className="audit-collapse__title">Technical Audit Details</span>
             <span className="audit-collapse__hint">
-              Evaluation ID, provider &amp; processing metadata, policy version, and register state
+              Evaluation ID, provider metadata, policy version, register state, and rule trace
             </span>
           </div>
           <ChevronDownIcon
@@ -159,19 +179,19 @@ export default function EvidenceInspector({
             <div className="audit-grid">
               <div className="audit-stat">
                 <span className="meta-label">Evaluation ID</span>
-                <code>{audit.evaluation_id || '—'}</code>
+                <code className="mono">{audit.evaluation_id || '—'}</code>
               </div>
               <div className="audit-stat">
                 <span className="meta-label">Decision Timestamp</span>
-                <code>{formattedTs || '—'}</code>
+                <code className="mono">{formattedTs || '—'}</code>
               </div>
               <div className="audit-stat">
                 <span className="meta-label">Policy Version</span>
-                <code>{audit.policy_version || '1.0.0'}</code>
+                <code className="mono">{audit.policy_version || '1.0.0'}</code>
               </div>
               <div className="audit-stat">
                 <span className="meta-label">Extraction Source</span>
-                <code>{extractionSourceLabel}</code>
+                <code className="mono">{extractionSourceLabel}</code>
                 {extraction.degraded === true && (
                   <span className="mini-tag mini-tag--warn">
                     fallback ({extraction.error_code || 'degraded'})
@@ -183,11 +203,11 @@ export default function EvidenceInspector({
               </div>
               <div className="audit-stat">
                 <span className="meta-label">Provider / Model</span>
-                <code>{providerSummary || 'Not recorded'}</code>
+                <code className="mono">{providerSummary || 'Not recorded'}</code>
               </div>
               <div className="audit-stat">
                 <span className="meta-label">Explanation Source</span>
-                <code>{audit.explanation_source || 'Not recorded'}</code>
+                <code className="mono">{audit.explanation_source || 'Not recorded'}</code>
                 {audit.explanation_fallback_reason ? (
                   <span className="mini-tag mini-tag--warn">
                     {audit.explanation_fallback_reason}
@@ -198,19 +218,19 @@ export default function EvidenceInspector({
               </div>
               <div className="audit-stat">
                 <span className="meta-label">Approval Register</span>
-                <code>{registerStatuses.approvals?.status || 'Not recorded'}</code>
+                <code className="mono">{registerStatuses.approvals?.status || 'Not recorded'}</code>
               </div>
               <div className="audit-stat">
                 <span className="meta-label">Transaction Register</span>
-                <code>{registerStatuses.transactions?.status || 'Not recorded'}</code>
+                <code className="mono">{registerStatuses.transactions?.status || 'Not recorded'}</code>
               </div>
               <div className="audit-stat">
                 <span className="meta-label">Stripped Authority Keys</span>
-                <code>{strippedSummary}</code>
+                <code className="mono">{strippedSummary}</code>
               </div>
               <div className="audit-stat">
                 <span className="meta-label">Record Anomalies</span>
-                <code>{anomaliesSummary}</code>
+                <code className="mono">{anomaliesSummary}</code>
               </div>
             </div>
 
@@ -243,6 +263,6 @@ export default function EvidenceInspector({
           </div>
         </div>
       </section>
-    </section>
+    </div>
   );
 }

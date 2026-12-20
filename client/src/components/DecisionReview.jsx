@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import DecisionBadge from './DecisionBadge.jsx';
+import { LabIcon } from './Icons.jsx';
 import { formatDecisionTimestamp } from '../utils/format.js';
 
 const VERDICT_HEADLINES = {
@@ -14,6 +15,8 @@ export default function DecisionReview({
   decisionTimestamp = null,
   selectedEvidenceId,
   onSelectEvidence,
+  onExploreDecision = null,
+  sandboxOpen = false,
 }) {
   const [showJson, setShowJson] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -42,41 +45,50 @@ export default function DecisionReview({
   }
 
   return (
-    <section className={`dossier-card dossier-card--${result.decision}`}>
-      {/* Rich Midnight-Navy Dossier Masthead */}
-      <div className="dossier-masthead">
-        <div className="dossier-masthead__left">
+    <section className={`dossier-card dossier-card--${result.decision}`} aria-label="Final decision dossier">
+      <div className="dossier-head">
+        <div className="dossier-head__main">
           <div className="dossier-kicker">
-            <span className="gold-rule" aria-hidden="true" />
-            <span>Official Decision Dossier · {result.case_id}</span>
+            <span className="kicker">Final Verdict · {result.case_id}</span>
+            {formattedTs && (
+              <span className="dossier-timestamp mono">{formattedTs}</span>
+            )}
           </div>
           <h2 className="dossier-headline">
             {VERDICT_HEADLINES[result.decision] || 'Decision Summary'}
           </h2>
-          <div className="decision-card__heading">
+          <div className="dossier-verdict-row">
             <DecisionBadge decision={result.decision} size="lg" />
-            <code className="dossier-reason-code">{result.reason_code}</code>
-            {formattedTs && (
-              <span className="dossier-timestamp" title="Decision timestamp">
-                {formattedTs}
-              </span>
-            )}
+            <code className="reason-code">{result.reason_code}</code>
           </div>
         </div>
 
-        <div className="dossier-seal" aria-label={`${result.evidence_ids.length} authoritative citations`}>
-          <span className="dossier-seal__num">{result.evidence_ids.length}</span>
-          <span className="dossier-seal__lbl">Citations</span>
+        <div className="dossier-head__side">
+          <div className="dossier-cite-count" aria-label={`${result.evidence_ids.length} cited records`}>
+            <span className="dossier-cite-count__num">{result.evidence_ids.length}</span>
+            <span className="dossier-cite-count__lbl">Cited Records</span>
+          </div>
+          {onExploreDecision && (
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              aria-expanded={sandboxOpen}
+              onClick={onExploreDecision}
+            >
+              <LabIcon width={15} height={15} />
+              <span>{sandboxOpen ? 'Viewing Sandbox' : 'Explore this decision'}</span>
+            </button>
+          )}
         </div>
       </div>
 
       <div className="dossier-body">
         <div className="dossier-explanation">
-          <span className="meta-label">Grounded Reviewer Explanation</span>
-          <p className="editorial-prose editorial-prose--lead">{result.reviewer_explanation}</p>
+          <span className="meta-label">Reviewer Explanation</span>
+          <p className="dossier-explanation__text">{result.reviewer_explanation}</p>
         </div>
 
-        <div className="decision-card__grid">
+        <div className="dossier-meta-grid">
           <div>
             <span className="meta-label">
               Traceable Evidence IDs ({result.evidence_ids.length})
@@ -122,7 +134,7 @@ export default function DecisionReview({
           </div>
         </div>
 
-        <div className="decision-card__footer">
+        <div className="dossier-footer">
           <button
             type="button"
             className="btn btn--ghost btn--sm"

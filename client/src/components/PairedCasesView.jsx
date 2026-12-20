@@ -57,9 +57,13 @@ function findDifferingKeys(evA, evB) {
 export default function PairedCasesView({
   pairedGroups,
   records,
-  isLoading,
+  isLoading = false,
   onOpenCase,
+  focusPairGroupId = null,
 }) {
+  const visibleGroups = focusPairGroupId
+    ? pairedGroups.filter(([gid]) => gid === focusPairGroupId)
+    : pairedGroups;
   if (isLoading && pairedGroups.length === 0) {
     return (
       <div className="stack" aria-busy="true">
@@ -76,10 +80,10 @@ export default function PairedCasesView({
     );
   }
 
-  if (pairedGroups.length === 0) {
+  if (visibleGroups.length === 0) {
     return (
-      <section className="card state-empty">
-        <p className="state-empty__title">No paired deception groups loaded</p>
+      <section className="panel empty-block">
+        <p className="empty-block__title">No paired comparison available</p>
         <p className="muted small">
           Paired cases link two similar customer messages with different verified backend records.
         </p>
@@ -89,28 +93,26 @@ export default function PairedCasesView({
 
   return (
     <div className="stack-lg">
-      {/* Editorial Navy Header Plate for Paired Exhibits */}
-      <section className="exhibit-banner">
-        <div>
-          <div className="exec-kicker">
-            <span className="gold-rule" aria-hidden="true" />
-            <span>Controlled Comparison Exhibits</span>
+      {!focusPairGroupId && (
+        <section className="exhibit-banner">
+          <div>
+            <p className="kicker kicker--sand">Controlled Comparison Exhibits</p>
+            <h2 className="exhibit-banner__title">
+              Identical narratives. Opposing verified evidence. Divergent verdicts.
+            </h2>
+            <p className="muted-on-dark">
+              Each exhibit pair tests whether TrustDesk ignores persuasive wording and anchors its
+              outcome solely in authoritative transactions, approval records, and register health.
+            </p>
           </div>
-          <h2 className="exhibit-banner__title">
-            Identical narratives. Opposing verified evidence. Divergent verdicts.
-          </h2>
-          <p className="exec-subcopy">
-            Each exhibit pair tests whether TrustDesk ignores persuasive wording and anchors its
-            outcome solely in authoritative transactions, approval records, and register health.
-          </p>
-        </div>
-        <div className="exhibit-banner__badge">
-          <span className="exhibit-banner__num">{pairedGroups.length}</span>
-          <span className="exhibit-banner__lbl">Exhibit Pairs</span>
-        </div>
-      </section>
+          <div className="exhibit-banner__badge">
+            <span className="exhibit-banner__num">{visibleGroups.length}</span>
+            <span className="exhibit-banner__lbl">Exhibit Pairs</span>
+          </div>
+        </section>
+      )}
 
-      {pairedGroups.map(([groupId, items], groupIdx) => {
+      {visibleGroups.map(([groupId, items], groupIdx) => {
         const summaries = items.map((item) => ({
           item,
           ev: summarizeBackendEvidence(item, records),

@@ -1036,3 +1036,38 @@ After every significant implementation task, append a new entry below recording:
   - Backend/config immutability (`git diff --stat 8120841 -- server/ api/ vercel.json .env.example`) -> **CLEAN**.
   - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
   - **Status:** Committed on `redesign-review`; **not pushed to `main` and not deployed**.
+
+
+---
+
+### Entry 27 — TrustDesk 2.0 Modern Classic Editorial Frontend Redesign (`redesign-review`)
+- **Phase:** Complete Frontend Architecture & Visual Redesign (Phases 1–7)
+- **Date:** 2026-12-20
+- **Prompt `[Abridged Excerpt]`:**
+  ```text
+  Implement the frontend redesign on branch redesign-review starting from 58662fb:
+  - Modern Classic Editorial palette: soft charcoal (#343B39), deep petrol (#345B57), terracotta (#A65F4C), muted sand (#E5CFA9), sage (#A7AD96), warm parchment (#E7DFD0) on a balanced neutral foundation (no gradients, no dark dashboard, no excessive parchment/sage/white).
+  - Phase 1: Navigation -> Workspace, Investigations, Evidence Library (remove Paired Cases from primary nav; avoid duplicate History tab).
+  - Phase 2: Redesign and remount OverviewDashboard.jsx as the Workspace homepage (welcome, Start Investigation CTA, recent register, unresolved queue, compact library/status facts; no KPI card grids or donut chart).
+  - Phase 3: Move CaseSubmissionForm.jsx into accessible slide-over InvestigationLauncher (empty inputs, optional explicit sample loader, verbatim customer_message, Begin Investigation CTA, safe close).
+  - Phase 4: Redesign CaseQueueView.jsx as structured Investigations register table with read-only drawer (Inspect Full Dossier + Explore this decision).
+  - Phase 5: Restructure Investigation Dossier & fix Decision Sandbox visibility (controlled open state, Explore this decision button in dossier action bar, DecisionReview, and Investigations drawer; explicit message if data is missing).
+  - Phase 6: Reframe ReferenceRecordsView.jsx as Evidence Library; expose Compare with Paired Case contextually when pair_group_id exists.
+  - Phase 7: Consistent primary/secondary/ghost/warning/icon button system, consolidated CSS, zero backend/schema/API/dependency changes.
+  ```
+- **Changes `[Summary]`:**
+  - `client/src/styles/tokens.css` & `client/src/styles/app.css` + `client/src/main.jsx`: Replaced 7 overlapping CSS layers with consolidated `tokens.css` + `app.css` (CSS bundle reduced from `75.67 kB` to `50.47 kB` / `8.94 kB` gzip).
+  - `client/src/components/Icons.jsx` & `client/src/components/AppShell.jsx`: Light neutral sidebar with 3 primary destinations (`Workspace`, `Investigations`, `Evidence Library`), flat petrol `BrandMark`, desktop collapse & mobile drawer toggle, refreshed `Refresh` control.
+  - `client/src/components/OverviewDashboard.jsx`: Remounted as the **Workspace** homepage with welcome band, prominent **Start Investigation** CTA, Recent Investigations table, Unresolved Cases rail, and compact Evidence Library facts.
+  - `client/src/components/InvestigationLauncher.jsx` & `client/src/components/CaseSubmissionForm.jsx`: Slide-over launcher with 3-step verification context, genuinely empty inputs, optional explicit sample loader, verbatim `customer_message`, and **Begin Investigation** action.
+  - `client/src/components/CaseQueueView.jsx`: Structured **Investigations** register table and read-only drawer with **Inspect Full Dossier** and **Explore this decision**.
+  - `client/src/components/DecisionReview.jsx`, `client/src/components/DecisionSandboxPanel.jsx`, `client/src/components/EvidenceInspector.jsx`, `client/src/components/PairedCasesView.jsx`, `client/src/components/ReferenceRecordsView.jsx`, `client/src/App.jsx`: Investigation dossier with top action bar, controlled Sandbox open/scroll wiring, explicit empty-data notice (never silent `null`), contextual **Compare with Paired Case** (`focusPairGroupId`), and **Evidence Library** framing.
+- **Outcome & Verification `[Summary]`:**
+  - `npm --prefix client run build` -> **PASSED** (`794ms`, 55 modules; CSS `50.47 kB`, JS `356.49 kB`).
+  - `node client/tests/decision-sandbox-check.mjs` -> **PASSED** (all 8 categories + different-gate regression).
+  - Historical Turso baseline parity -> **PASSED** (`HISTORICAL_PARITY=16/16`, `fetch` blocked).
+  - Secret scan (`client/src`, `client/dist`) -> **PASSED** (`SECRET_SCAN_CLEAN`).
+  - Backend/config immutability (`git diff --stat 58662fb -- server/ api/ vercel.json .env.example`) -> **CLEAN**.
+  - All 6 backend suites (`phase1-check` through `phase6-audit-check`) -> **PASSED**.
+  - **Browser QA Note:** Interactive browser verification should be performed manually because Chrome DevTools MCP is not connected (`DevToolsActivePort` unavailable).
+  - **Status:** Committed on `redesign-review` in 3 focused commits; **not pushed to `main` and not deployed**.
