@@ -29,12 +29,13 @@ export default function DecisionSandboxPanel({
   isOpen: controlledOpen,
   onToggleOpen = null,
   onSelectEvidence,
+  embeddedStage = false,
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
 
   const isControlled = typeof controlledOpen === 'boolean';
-  const isOpen = isControlled ? controlledOpen : internalOpen;
+  const isOpen = embeddedStage ? true : isControlled ? controlledOpen : internalOpen;
 
   function setOpen(next) {
     if (onToggleOpen) onToggleOpen(next);
@@ -119,15 +120,17 @@ export default function DecisionSandboxPanel({
           </p>
         </div>
 
-        <button
-          type="button"
-          className={`btn btn--sm ${isOpen ? 'btn--secondary' : 'btn--primary'}`}
-          aria-expanded={isOpen}
-          aria-controls="decision-sandbox-lab"
-          onClick={() => setOpen(!isOpen)}
-        >
-          {isOpen ? 'Collapse Sandbox' : 'Explore this decision'}
-        </button>
+        {!embeddedStage && (
+          <button
+            type="button"
+            className={`btn btn--sm ${isOpen ? 'btn--secondary' : 'btn--primary'}`}
+            aria-expanded={isOpen}
+            aria-controls="decision-sandbox-lab"
+            onClick={() => setOpen(!isOpen)}
+          >
+            {isOpen ? 'Collapse Sandbox' : 'Explore this decision'}
+          </button>
+        )}
       </div>
 
       {isOpen && (

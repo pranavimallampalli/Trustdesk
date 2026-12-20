@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   evaluateCase,
   fetchCaseDetail,
@@ -8,13 +8,10 @@ import {
 } from './api.js';
 import AppShell from './components/AppShell.jsx';
 import OverviewDashboard from './components/OverviewDashboard.jsx';
-import InvestigationLauncher from './components/InvestigationLauncher.jsx';
-import DecisionReview from './components/DecisionReview.jsx';
-import EvidenceInspector from './components/EvidenceInspector.jsx';
+import NewInvestigationView from './components/NewInvestigationView.jsx';
+import InvestigationDossierView from './components/InvestigationDossierView.jsx';
 import CaseQueueView from './components/CaseQueueView.jsx';
-import PairedCasesView from './components/PairedCasesView.jsx';
 import ReferenceRecordsView from './components/ReferenceRecordsView.jsx';
-import { ArrowLeftIcon, LabIcon, PairsIcon, PlusIcon } from './components/Icons.jsx';
 
 export default function App() {
   const [activeView, setActiveView] = useState('workspace');
@@ -26,13 +23,11 @@ export default function App() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState('');
 
-  // Investigation Launcher slide-over state
-  const [launcherOpen, setLauncherOpen] = useState(false);
+  // Dedicated Full-Workspace New Investigation state
   const [draftPrefill, setDraftPrefill] = useState(null);
   const [formResetTick, setFormResetTick] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [lastPayload, setLastPayload] = useState(null);
 
   // Active Investigation Dossier state
   const [currentResult, setCurrentResult] = useState(null);
@@ -40,24 +35,8 @@ export default function App() {
   const [currentCaseMeta, setCurrentCaseMeta] = useState(null);
   const [currentCustomerMessage, setCurrentCustomerMessage] = useState('');
   const [selectedEvidenceId, setSelectedEvidenceId] = useState(null);
-  const [evidenceSelectTick, setEvidenceSelectTick] = useState(0);
-
-  // Decision Sandbox & Contextual Paired Comparison state
-  const [sandboxOpen, setSandboxOpen] = useState(false);
-  const [sandboxFocusTick, setSandboxFocusTick] = useState(0);
-  const [showPairedCompare, setShowPairedCompare] = useState(false);
+  const [stageMode, setStageMode] = useState('dossier');
   const [statusMessage, setStatusMessage] = useState('');
-  const pairedRef = useRef(null);
-
-  function handleSelectEvidence(id) {
-    setSelectedEvidenceId(id);
-    setEvidenceSelectTick((n) => n + 1);
-  }
-
-  function handleExploreDecision() {
-    setSandboxOpen(true);
-    setSandboxFocusTick((n) => n + 1);
-  }
 
   async function refreshOverview() {
     setIsRefreshing(true);
@@ -111,19 +90,14 @@ export default function App() {
     (records?.transactions?.length || 0) +
     (records?.approvals?.length || 0);
 
-  function openFreshLauncher() {
+  function openNewInvestigation() {
     setSubmitError('');
     setDraftPrefill(null);
     setFormResetTick((n) => n + 1);
-    setLauncherOpen(true);
+    setActiveView('new');
   }
 
-  function closeLauncher() {
-    if (isSubmitting) return;
-    setLauncherOpen(false);
-  }
-
-  function loadCaseIntoLauncher(detail) {
+  function loadCaseIntoNewWorkspace(detail) {
     setSubmitError('');
     setDraftPrefill({
       key: `${detail.case_id}-${Date.now()}`,
@@ -133,11 +107,10 @@ export default function App() {
       approvalOverride: detail.submitted_metadata?.register_overrides?.approvals || 'default',
       customer_message: detail.customer_message,
     });
-    setLauncherOpen(true);
+    setActiveView('new');
   }
 
   async function handleEvaluate(payload) {
-    setLastPayload(payload);
     setIsSubmitting(true);
     setSubmitError('');
     try {
@@ -156,11 +129,9 @@ export default function App() {
       });
       setCurrentCustomerMessage(payload.customer_message || '');
       setSelectedEvidenceId(data.result.evidence_ids?.[0] || null);
-      setSandboxOpen(false);
-      setShowPairedCompare(false);
+      setStageMode('dossier');
       setDraftPrefill(null);
       setFormResetTick((n) => n + 1);
-      setLauncherOpen(false);
       setActiveView('investigation');
       setStatusMessage(
         `Investigation complete for ${data.result.case_id}: ${data.result.decision} (${data.result.reason_code}).`
@@ -235,12 +206,8 @@ export default function App() {
     });
     setCurrentCustomerMessage(detail.customer_message || '');
     setSelectedEvidenceId(ev.evidence_ids?.[0] || null);
-    setShowPairedCompare(false);
-    setSandboxOpen(openSandbox);
+    setStageMode(openSandbox ? 'sandbox' : 'dossier');
     setActiveView('investigation');
-    if (openSandbox) {
-      setTimeout(() => setSandboxFocusTick((n) => n + 1), 120);
-    }
   }
 
   function handleFilterInvestigations(filterKey) {
@@ -262,13 +229,13 @@ export default function App() {
 
   /**
    * Opens a case for inspection WITHOUT automatically triggering POST /api/evaluate.
-   * For pending cases, opens the launcher prefilled for explicit reviewer action.
+   * For pending cases, opens the dedicated New Investigation workspace prefilled.
    */
   async function handleOpenCase(caseId) {
     try {
       const detail = await fetchCaseDetail(caseId);
       if (!detail.latest_evaluation) {
-        loadCaseIntoLauncher(detail);
+        loadCaseIntoNewWorkspace(detail);
         return;
       }
       applyEvaluationToDossier(detail);
@@ -277,28 +244,11 @@ export default function App() {
     }
   }
 
-  function handleTogglePairedCompare() {
-    setShowPairedCompare((open) => {
-      const next = !open;
-      if (next) {
-        requestAnimationFrame(() => {
-          const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-          pairedRef.current?.scrollIntoView({
-            behavior: reduced ? 'auto' : 'smooth',
-            block: 'start',
-          });
-        });
-      }
-      return next;
-    });
-  }
-
-  const activePairGroupId = currentCaseMeta?.pair_group_id || null;
-
   return (
     <AppShell
       activeView={activeView}
       onNavigate={setActiveView}
+      onNewInvestigation={openNewInvestigation}
       health={health}
       counts={{
         cases: cases.length,
@@ -306,21 +256,6 @@ export default function App() {
       }}
       onRefresh={refreshOverview}
       isRefreshing={isRefreshing}
-      headerTitle={
-        activeView === 'investigation' && currentResult
-          ? `Investigation · ${currentResult.case_id}`
-          : null
-      }
-      headerActions={
-        <button
-          type="button"
-          className="btn btn--primary btn--icon-text"
-          onClick={openFreshLauncher}
-        >
-          <PlusIcon width={15} height={15} />
-          <span>Start Investigation</span>
-        </button>
-      }
     >
       <div className="sr-only" role="status" aria-live="polite">
         {statusMessage}
@@ -345,10 +280,21 @@ export default function App() {
             isLoading={isInitialLoading}
             loadError={loadError}
             onRetry={refreshOverview}
-            onStartInvestigation={openFreshLauncher}
+            onStartInvestigation={openNewInvestigation}
             onNavigate={setActiveView}
             onOpenCase={handleOpenCase}
             onFilterInvestigations={handleFilterInvestigations}
+          />
+        )}
+
+        {activeView === 'new' && (
+          <NewInvestigationView
+            onSubmit={handleEvaluate}
+            onBack={() => setActiveView('workspace')}
+            isSubmitting={isSubmitting}
+            error={submitError}
+            prefill={draftPrefill}
+            resetTick={formResetTick}
           />
         )}
 
@@ -365,134 +311,27 @@ export default function App() {
             onExploreInvestigation={(detail) =>
               applyEvaluationToDossier(detail, { openSandbox: true })
             }
-            onOpenLauncher={loadCaseIntoLauncher}
+            onOpenLauncher={loadCaseIntoNewWorkspace}
             onEvaluateExplicit={handleEvaluateExplicit}
             isSubmitting={isSubmitting}
           />
         )}
 
         {activeView === 'investigation' && (
-          <div className="investigation-page">
-            <div className="dossier-action-bar">
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => setActiveView('investigations')}
-              >
-                <ArrowLeftIcon width={15} height={15} />
-                <span>Back to Investigations</span>
-              </button>
-
-              <div className="dossier-action-bar__right">
-                {activePairGroupId && (
-                  <button
-                    type="button"
-                    className={`btn btn--secondary btn--sm ${
-                      showPairedCompare ? 'is-toggled' : ''
-                    }`}
-                    aria-expanded={showPairedCompare}
-                    onClick={handleTogglePairedCompare}
-                  >
-                    <PairsIcon width={15} height={15} />
-                    <span>
-                      {showPairedCompare
-                        ? 'Hide Paired Comparison'
-                        : 'Compare with Paired Case'}
-                    </span>
-                  </button>
-                )}
-                {currentResult && (
-                  <button
-                    type="button"
-                    className="btn btn--primary btn--sm"
-                    onClick={handleExploreDecision}
-                  >
-                    <LabIcon width={15} height={15} />
-                    <span>Explore this decision</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {currentResult ? (
-              <>
-                <DecisionReview
-                  result={currentResult}
-                  decisionTimestamp={currentAudit?.created_at || null}
-                  selectedEvidenceId={selectedEvidenceId}
-                  onSelectEvidence={handleSelectEvidence}
-                  onExploreDecision={handleExploreDecision}
-                  sandboxOpen={sandboxOpen}
-                />
-
-                <EvidenceInspector
-                  audit={currentAudit}
-                  result={currentResult}
-                  records={records}
-                  customerMessage={currentCustomerMessage}
-                  selectedEvidenceId={selectedEvidenceId}
-                  evidenceSelectTick={evidenceSelectTick}
-                  onSelectEvidence={handleSelectEvidence}
-                  sandboxOpen={sandboxOpen}
-                  sandboxFocusTick={sandboxFocusTick}
-                  onToggleSandbox={setSandboxOpen}
-                />
-
-                {activePairGroupId && showPairedCompare && (
-                  <section
-                    ref={pairedRef}
-                    className="panel"
-                    aria-label="Contextual paired case comparison"
-                  >
-                    <div className="panel__head">
-                      <div>
-                        <p className="kicker">Contextual Comparison</p>
-                        <h2 className="panel__title-serif">
-                          Paired Case Exhibit · <code className="mono">{activePairGroupId}</code>
-                        </h2>
-                      </div>
-                      <button
-                        type="button"
-                        className="btn btn--ghost btn--sm"
-                        onClick={() => setShowPairedCompare(false)}
-                      >
-                        Close Comparison
-                      </button>
-                    </div>
-                    <PairedCasesView
-                      pairedGroups={pairedGroups}
-                      records={records}
-                      focusPairGroupId={activePairGroupId}
-                      onOpenCase={handleOpenCase}
-                    />
-                  </section>
-                )}
-              </>
-            ) : (
-              <section className="panel empty-block">
-                <p className="empty-block__title">No investigation selected</p>
-                <p className="muted">
-                  Open a case from Investigations or start a new investigation.
-                </p>
-                <div className="btn-row">
-                  <button
-                    type="button"
-                    className="btn btn--primary"
-                    onClick={openFreshLauncher}
-                  >
-                    Start Investigation
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn--secondary"
-                    onClick={() => setActiveView('investigations')}
-                  >
-                    Back to Investigations
-                  </button>
-                </div>
-              </section>
-            )}
-          </div>
+          <InvestigationDossierView
+            result={currentResult}
+            audit={currentAudit}
+            records={records}
+            caseMeta={currentCaseMeta}
+            customerMessage={currentCustomerMessage}
+            pairedGroups={pairedGroups}
+            stageMode={stageMode}
+            onStageModeChange={setStageMode}
+            selectedEvidenceId={selectedEvidenceId}
+            onSelectEvidence={setSelectedEvidenceId}
+            onBack={() => setActiveView('investigations')}
+            onOpenCase={handleOpenCase}
+          />
         )}
 
         {activeView === 'library' && (
@@ -504,17 +343,6 @@ export default function App() {
           />
         )}
       </div>
-
-      {/* Accessible Slide-Over Investigation Launcher */}
-      <InvestigationLauncher
-        isOpen={launcherOpen}
-        onClose={closeLauncher}
-        onSubmit={handleEvaluate}
-        isSubmitting={isSubmitting}
-        error={submitError}
-        prefill={draftPrefill}
-        resetTick={formResetTick}
-      />
     </AppShell>
   );
 }
