@@ -42,7 +42,6 @@ export default function DecisionSandboxPanel({
     if (!isControlled) setInternalOpen(next);
   }
 
-  // Clear selected scenarios whenever switching investigations
   useEffect(() => {
     setSelectedIds([]);
     if (!isControlled) setInternalOpen(false);
@@ -83,20 +82,21 @@ export default function DecisionSandboxPanel({
     setSelectedIds([]);
   }
 
-  // Never silently return null — explain clearly if exploration data is missing
   if (!result || !audit) {
     return (
-      <section className="panel sandbox-shell" aria-label="Decision Sandbox">
-        <div className="sandbox-shell__head">
+      <section className="lab-shell" aria-label="Decision Sandbox">
+        <div className="lab-banner">
           <div>
-            <p className="kicker kicker--terracotta">Counterfactual Laboratory</p>
-            <h2 className="panel__title-serif">Decision Sandbox</h2>
+            <span className="lab-badge">SIMULATED · NOT SAVED</span>
+            <h2 className="lab-title">Decision Testing Sandbox</h2>
           </div>
         </div>
-        <p className="muted">
-          Decision exploration is unavailable because this investigation does not yet have a
-          complete evaluation result and audit record.
-        </p>
+        <div className="lab-body">
+          <p className="muted">
+            Simulation is unavailable until this investigation has a completed evaluation result
+            and audit record.
+          </p>
+        </div>
       </section>
     );
   }
@@ -104,19 +104,22 @@ export default function DecisionSandboxPanel({
   return (
     <section
       id="decision-sandbox-section"
-      className="panel sandbox-shell"
-      aria-label="Decision Sandbox Counterfactual Laboratory"
+      className="lab-shell"
+      aria-label="Decision Sandbox Controlled Testing Workspace"
     >
-      <div className="sandbox-shell__head">
-        <div>
-          <div className="sandbox-shell__kicker-row">
-            <span className="kicker kicker--terracotta">Counterfactual Laboratory</span>
-            <span className="sandbox-mode-pill mono">Isolated · No DB Writes · No LLM</span>
+      {/* Distinctive Controlled Testing Workspace Banner */}
+      <div className="lab-banner">
+        <div className="lab-banner__left">
+          <div className="lab-banner__tags">
+            <span className="lab-badge">SIMULATED · NOT SAVED</span>
+            <span className="lab-mode mono">
+              In-Memory Only · Zero DB Writes · Deterministic Engine
+            </span>
           </div>
-          <h2 className="panel__title-serif">Decision Sandbox</h2>
-          <p className="muted small">
-            Explore how hypothetical changes to authoritative evidence alter deterministic policy
-            gates without modifying records or the saved verdict.
+          <h2 className="lab-title">Decision Testing Sandbox</h2>
+          <p className="lab-subtitle">
+            Toggle hypothetical evidence overrides to inspect exactly which policy gate changes
+            the verdict. Saved records and case history are never modified.
           </p>
         </div>
 
@@ -134,7 +137,7 @@ export default function DecisionSandboxPanel({
       </div>
 
       {isOpen && (
-        <div id="decision-sandbox-lab" className="sandbox-lab">
+        <div id="decision-sandbox-lab" className="lab-body">
           {!baselineInfo.parityOk ? (
             <div className="sandbox-blocked" role="alert">
               <strong>Simulation Disabled — Historical Baseline Drift Detected</strong>
@@ -151,67 +154,80 @@ export default function DecisionSandboxPanel({
             </div>
           ) : (
             <>
-              <div className="sandbox-baseline-note">
-                <span className="mono">
+              <div className="lab-baseline-strip">
+                <span className="mono lab-baseline-strip__state">
                   {baselineInfo.isHistorical
-                    ? 'RECONSTRUCTED HISTORICAL BASELINE (PARITY VERIFIED)'
-                    : 'LIVE SESSION BASELINE (PARITY VERIFIED)'}
+                    ? 'PARITY VERIFIED · RECONSTRUCTED HISTORICAL BASELINE'
+                    : 'PARITY VERIFIED · LIVE SESSION BASELINE'}
                 </span>
-                <span>
-                  Original verdict and authoritative database records remain immutable.
+                <span className="lab-baseline-strip__note">
+                  Case <code className="mono">{result.case_id}</code> · {selectedIds.length} override{selectedIds.length === 1 ? '' : 's'} active
                 </span>
               </div>
 
-              <div className="sandbox-compare-grid">
-                <div className="sandbox-panel sandbox-panel--original">
-                  <div className="sandbox-panel__head">
-                    <span className="meta-label">Original Saved Decision</span>
-                    <span className="status-tag status-tag--verified">Immutable</span>
+              {/* Side-by-Side Locked Baseline vs In-Memory Simulation */}
+              <div className="lab-compare">
+                <div className="lab-verdict-pane lab-verdict-pane--baseline">
+                  <div className="lab-verdict-pane__head">
+                    <span className="lab-pane-label">Saved Baseline</span>
+                    <span className="lab-lock-tag mono">LOCKED</span>
                   </div>
-                  <div className="sandbox-verdict-row">
+                  <div className="lab-verdict-pane__badges">
                     <DecisionBadge decision={result.decision} size="md" />
                     <code className="reason-code">{result.reason_code}</code>
                   </div>
-                  <p className="small muted">{result.reviewer_explanation}</p>
+                  <p className="small lab-verdict-pane__desc">{result.reviewer_explanation}</p>
                 </div>
 
-                <div className="sandbox-panel sandbox-panel--simulated">
-                  <div className="sandbox-panel__head">
-                    <span className="meta-label">Simulated Decision</span>
-                    <span className="sandbox-unsaved-badge">SIMULATED · NOT SAVED</span>
+                <div className="lab-compare__arrow" aria-hidden="true">→</div>
+
+                <div
+                  className={`lab-verdict-pane lab-verdict-pane--sim ${
+                    simulation?.decisionChanged ? 'is-shifted' : ''
+                  }`}
+                >
+                  <div className="lab-verdict-pane__head">
+                    <span className="lab-pane-label">Counterfactual Outcome</span>
+                    <span className="lab-badge lab-badge--sm">SIMULATED · NOT SAVED</span>
                   </div>
                   {simulation ? (
                     <>
-                      <div className="sandbox-verdict-row">
+                      <div className="lab-verdict-pane__badges">
                         <DecisionBadge decision={simulation.decisionResult.decision} size="md" />
                         <code className="reason-code">{simulation.decisionResult.reason_code}</code>
                       </div>
-                      <p className="small">{simulation.explanation}</p>
+                      <p className="small lab-verdict-pane__desc">{simulation.explanation}</p>
                     </>
                   ) : (
                     <p className="small muted empty-note">
-                      Select one or more hypothetical evidence scenarios below to recalculate the
-                      deterministic outcome in memory.
+                      Select one or more evidence scenarios below to compute the counterfactual
+                      verdict in memory.
                     </p>
                   )}
                 </div>
               </div>
 
-              <div className="sandbox-controls-box">
-                <div className="sandbox-controls-box__head">
-                  <span className="meta-label">Hypothetical Evidence Scenarios</span>
-                  <div className="sandbox-btn-row">
+              {/* Scenario Selector */}
+              <div className="lab-scenarios">
+                <div className="lab-scenarios__head">
+                  <div>
+                    <span className="meta-label">Select Hypothetical Evidence Overrides</span>
+                    <p className="muted small">
+                      Toggle combinations to observe deterministic gate precedence.
+                    </p>
+                  </div>
+                  <div className="btn-row">
                     <button
                       type="button"
                       className="btn btn--secondary btn--sm"
                       disabled={selectedIds.length === 0}
                       onClick={resetSimulation}
                     >
-                      Reset to Original Evidence
+                      Reset to Baseline
                     </button>
                     <button
                       type="button"
-                      className="btn btn--ghost btn--sm"
+                      className="btn btn--destructive-outline btn--sm"
                       disabled={selectedIds.length === 0}
                       onClick={resetSimulation}
                     >
@@ -226,7 +242,7 @@ export default function DecisionSandboxPanel({
                   </p>
                 ) : (
                   <div
-                    className="sandbox-scenario-grid"
+                    className="lab-scenario-grid"
                     role="group"
                     aria-label="Counterfactual scenarios"
                   >
@@ -236,12 +252,17 @@ export default function DecisionSandboxPanel({
                         <button
                           key={sc.id}
                           type="button"
-                          className={`sandbox-scenario-btn ${active ? 'is-active' : ''}`}
+                          className={`lab-scenario-card ${active ? 'is-active' : ''}`}
                           aria-pressed={active}
                           onClick={() => toggleScenario(sc.id)}
                         >
-                          <span className="sandbox-scenario-btn__title">{sc.title}</span>
-                          <span className="sandbox-scenario-btn__desc">{sc.description}</span>
+                          <div className="lab-scenario-card__top">
+                            <span className="lab-scenario-card__title">{sc.title}</span>
+                            <span className="lab-scenario-card__pill mono">
+                              {active ? 'ACTIVE' : 'OFF'}
+                            </span>
+                          </div>
+                          <span className="lab-scenario-card__desc">{sc.description}</span>
                         </button>
                       );
                     })}
@@ -249,17 +270,22 @@ export default function DecisionSandboxPanel({
                 )}
               </div>
 
+              {/* Diff Output */}
               {simulation && (
-                <div className="sandbox-diff-box">
-                  <div className="sandbox-panel__head">
-                    <span className="meta-label">Decision Difference</span>
-                    <span className="sandbox-unsaved-badge">
+                <div className="lab-diff">
+                  <div className="lab-diff__head">
+                    <span className="meta-label">Gate &amp; Evidence Delta</span>
+                    <span
+                      className={`lab-delta-pill mono ${
+                        simulation.decisionChanged ? 'is-changed' : 'is-same'
+                      }`}
+                    >
                       {simulation.decisionChanged ? 'OUTCOME CHANGED' : 'OUTCOME UNCHANGED'}
                     </span>
                   </div>
 
-                  <div className="sandbox-diff-grid">
-                    <div className="sandbox-diff-item">
+                  <div className="lab-diff__grid">
+                    <div className="lab-diff__cell">
                       <span className="meta-label">First Changed Policy Gate</span>
                       {simulation.firstChangedGate ? (() => {
                         const orig = parseGateEntry(simulation.firstChangedGate.originalResult);
@@ -298,10 +324,11 @@ export default function DecisionSandboxPanel({
                       )}
                     </div>
 
-                    <div className="sandbox-diff-item">
-                      <span className="meta-label">Decision Shift</span>
-                      <span className="mono small">
-                        {result.decision} ({result.reason_code}) →{' '}
+                    <div className="lab-diff__cell">
+                      <span className="meta-label">Verdict Shift</span>
+                      <span className="mono small lab-shift-line">
+                        {result.decision} ({result.reason_code})
+                        <span className="lab-shift-arrow"> → </span>
                         <strong>
                           {simulation.decisionResult.decision} (
                           {simulation.decisionResult.reason_code})
@@ -330,9 +357,9 @@ export default function DecisionSandboxPanel({
 
                   <div className="sandbox-ledger-wrap">
                     <div className="sandbox-ledger-banner">
-                      <span className="sandbox-unsaved-badge">SIMULATED · NOT SAVED</span>
+                      <span className="lab-badge lab-badge--sm">SIMULATED · NOT SAVED</span>
                       <span className="small">
-                        Counterfactual Evidence Reconciliation Ledger (authoritative records unchanged)
+                        Counterfactual Reconciliation Ledger — authoritative database records unchanged
                       </span>
                     </div>
                     <ReconciliationLedger

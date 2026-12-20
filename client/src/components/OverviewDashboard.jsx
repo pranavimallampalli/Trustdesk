@@ -1,7 +1,45 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import DecisionBadge from './DecisionBadge.jsx';
-import { PlusIcon } from './Icons.jsx';
+import {
+  ConflictIcon,
+  MissingIcon,
+  PlusIcon,
+  QueueIcon,
+  RecordsIcon,
+  SearchIcon,
+  ShieldCheckIcon,
+} from './Icons.jsx';
 import { formatDecisionTimestamp } from '../utils/format.js';
+
+const REGISTER_TABS = [
+  { key: 'unresolved', label: 'Needs Action' },
+  { key: 'pending', label: 'Pending' },
+  { key: 'escalate', label: 'Escalated' },
+  { key: 'request_info', label: 'Info Req.' },
+  { key: 'all', label: 'All Cases' },
+];
+
+function formatScenarioLabel(scenarioType) {
+  if (!scenarioType) return 'Customer request';
+  return String(scenarioType)
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function getRowStatus(caseRow) {
+  const d = caseRow.latest_evaluation?.decision;
+  if (!d) return { key: 'pending', label: 'Awaiting review' };
+  if (d === 'escalate') return { key: 'escalate', label: 'Escalated' };
+  if (d === 'request_info') return { key: 'request_info', label: 'Info requested' };
+  return { key: 'resolved', label: 'Resolved' };
+}
+
+function getLastActivity(caseRow) {
+  const evTs = formatDecisionTimestamp(caseRow.latest_evaluation?.created_at);
+  if (evTs) return evTs;
+  if (caseRow.submitted_at) return caseRow.submitted_at;
+  return '—';
+}
 
 export default function OverviewDashboard({
   cases,
@@ -16,12 +54,101 @@ export default function OverviewDashboard({
   onOpenCase,
   onFilterInvestigations,
 }) {
+  const [activeTab, setActiveTab] = useState('unresolved');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const registerCounts = useMemo(() => {
+    const unresolved = cases.filter((c) => {
+      const d = c.latest_evaluation?.decision;
+      return !d || d === 'escalate' || d === 'request_info';
+    }).length;
+    return {
+      unresolved,
+      pending: summaryCounts.pending,
+      escalate: summaryCounts.escalate,
+      request_info: summaryCounts.request_info,
+      all: summaryCounts.total,
+    };
+  }, [cases, summaryCounts]);
+
+  const filteredRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    let list = cases.slice();
+
+    if (activeTab === 'unresolved') {
+      list = list.filter((c) => {
+        const d = c.latest_evaluation?.decision;
+        return !d || d === 'escalate' || d === 'request_info';
+      });
+    } else if (activeTab === 'pending') {
+      list = list.filter((c) => !c.latest_evaluation);
+    } else if (activeTab === 'escalate' || activeTab === 'request_info') {
+      list = list.filter((c) => c.latest_evaluation?.decision === activeTab);
+    }
+
+    if (q) {
+      list = list.filter((c) => {
+        const ev = c.latest_evaluation;
+        const haystack = [
+          c.case_id,
+          c.customer_id,
+          c.scenario_type,
+          c.customer_message,
+          ev?.decision,
+          ev?.reason_code,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(q);
+      });
+    }
+
+    const priorityRank = (c) => {
+      const d = c.latest_evaluation?.decision;
+      if (d === 'escalate') return 0;
+      if (d === 'request_info') return 1;
+      if (!d) return 2;
+      return 3;
+    };
+
+    return list.sort((a, b) => {
+      const diff = priorityRank(a) - priorityRank(b);
+      if (diff !== 0) return diff;
+      const aTs = a.latest_evaluation?.created_at || a.submitted_at || '';
+      const bTs = b.latest_evaluation?.created_at || b.submitted_at || '';
+      return bTs.localeCompare(aTs) || a.case_id.localeCompare(b.case_id);
+    });
+  }, [cases, activeTab, searchQuery]);
+
+  const pendingQueue = useMemo(
+    () =>
+      cases
+        .filter((c) => !c.latest_evaluation)
+        .sort((a, b) => a.case_id.localeCompare(b.case_id))
+        .slice(0, 4),
+    [cases]
+  );
+
+  const recentActivity = useMemo(
+    () =>
+      cases
+        .filter((c) => c.latest_evaluation)
+        .sort((a, b) =>
+          (b.latest_evaluation?.created_at || '').localeCompare(
+            a.latest_evaluation?.created_at || ''
+          )
+        )
+        .slice(0, 4),
+    [cases]
+  );
+
   if (loadError && cases.length === 0) {
     return (
       <section className="band-error" role="alert">
-        <h2 className="heading-serif">Unable to reach TrustDesk backend</h2>
+        <h2 className="ov-title">Unable to reach TrustDesk backend</h2>
         <p className="muted">{loadError}</p>
-        <button type="button" className="btn btn--primary" onClick={onRetry}>
+        <button type="button" className="btn-pill btn-pill--primary" onClick={onRetry}>
           Retry Connection
         </button>
       </section>
@@ -30,18 +157,15 @@ export default function OverviewDashboard({
 
   if (isLoading && cases.length === 0) {
     return (
-      <div className="ws-bands" aria-busy="true" aria-label="Loading workspace">
-        <div className="ws-band ws-brief">
-          <div className="skeleton skeleton--lg" />
-          <div className="skeleton skeleton--sm" />
-        </div>
-        <div className="ws-split-band">
-          <div className="stack">
+      <div className="ov-layout" aria-busy="true" aria-label="Loading overview">
+        <div className="skeleton skeleton--lg" />
+        <div className="ov-grid">
+          <div className="ov-surface stack">
             <div className="skeleton skeleton--row" />
             <div className="skeleton skeleton--row" />
             <div className="skeleton skeleton--row" />
           </div>
-          <div className="stack">
+          <div className="ov-surface stack">
             <div className="skeleton skeleton--row" />
             <div className="skeleton skeleton--row" />
           </div>
@@ -50,220 +174,347 @@ export default function OverviewDashboard({
     );
   }
 
-  const attentionCases = cases
-    .filter((c) => {
-      const d = c.latest_evaluation?.decision;
-      return !d || d === 'escalate' || d === 'request_info';
-    })
-    .sort((a, b) => {
-      const rank = (c) => {
-        const d = c.latest_evaluation?.decision;
-        if (d === 'escalate') return 0;
-        if (d === 'request_info') return 1;
-        return 2;
-      };
-      return rank(a) - rank(b) || a.case_id.localeCompare(b.case_id);
-    })
-    .slice(0, 7);
-
-  const recentEvaluated = cases
-    .filter((c) => c.latest_evaluation)
-    .sort((a, b) =>
-      (b.latest_evaluation?.created_at || '').localeCompare(
-        a.latest_evaluation?.created_at || ''
-      )
-    )
-    .slice(0, 7);
-
   const policyCount = records?.policies?.length ?? health?.policies_loaded ?? 0;
   const txnCount = records?.transactions?.length ?? 0;
   const approvalCount = records?.approvals?.length ?? 0;
-  const approvalRegStatus = records?.register_statuses?.approvals?.status || 'unknown';
-  const evaluatedTotal =
-    summaryCounts.approve +
-    summaryCounts.reject +
-    summaryCounts.request_info +
-    summaryCounts.escalate;
+  const latestTimestamp = recentActivity[0] ? getLastActivity(recentActivity[0]) : '—';
 
   return (
-    <div className="ws-bands">
-      {/* BAND 1: Editorial Desk Brief + Prominent Start Action (full-width, ruled) */}
-      <section className="ws-band ws-brief" aria-label="TrustDesk workspace brief">
-        <div className="ws-brief__left">
-          <p className="kicker">Evidence-First Review Desk</p>
-          <h1 className="ws-brief__headline">
-            Separate customer claims from verified policy facts.
-          </h1>
-          <p className="ws-brief__lead">
-            Submit a complaint into the full-width intake workspace, reconcile every claim
-            against authoritative records, and explore counterfactual outcomes without altering
-            saved verdicts.
-          </p>
-        </div>
-
-        <div className="ws-brief__right">
-          <button
-            type="button"
-            className="btn btn--primary btn--lg"
-            onClick={onStartInvestigation}
-          >
-            <PlusIcon width={16} height={16} />
-            <span>Start Investigation</span>
-          </button>
-          <button
-            type="button"
-            className="text-link"
-            onClick={() => onFilterInvestigations('all')}
-          >
-            Browse all {summaryCounts.total} investigations →
-          </button>
-        </div>
-      </section>
-
-      {/* BAND 2: Asymmetric Two-Column Ruled Registers (62% / 38% — zero card boxes) */}
-      <div className="ws-split-band">
-        {/* Left: Needs Attention Register */}
-        <section className="ws-column" aria-label="Investigations needing attention">
-          <div className="section-rule-head">
-            <div>
-              <p className="kicker kicker--terracotta">Priority Queue</p>
-              <h2 className="heading-serif">Needs Attention</h2>
+    <div className="ov-layout">
+      {/* Main Grid: Soft Welcome Banner + Investigation Queue | Quick Actions Rail */}
+      <div className="ov-grid">
+        <div className="ov-main">
+          {/* Luminous Welcome Banner with Icon-Badged Real Counts */}
+          <section className="ov-banner" aria-label="Workload summary">
+            <div className="ov-banner__top">
+              <div>
+                <h1 className="ov-title">Support Investigations</h1>
+                <p className="ov-subtitle">
+                  {registerCounts.unresolved > 0
+                    ? `${registerCounts.unresolved} open request${registerCounts.unresolved === 1 ? '' : 's'} need review across ${summaryCounts.total} total investigations.`
+                    : `All ${summaryCounts.total} investigations have a recorded decision.`}
+                </p>
+              </div>
+              <span className="ov-banner__ts mono">Updated: {latestTimestamp}</span>
             </div>
-            <button
-              type="button"
-              className="text-link"
-              onClick={() => onFilterInvestigations('pending')}
-            >
-              {summaryCounts.pending} pending · View queue →
-            </button>
-          </div>
 
-          {attentionCases.length === 0 ? (
-            <p className="muted empty-note ws-empty">
-              All investigations are resolved. Start a new investigation to evaluate another request.
-            </p>
-          ) : (
-            <ol className="index-list">
-              {attentionCases.map((c, i) => {
-                const ev = c.latest_evaluation;
-                const stateClass = !ev ? 'pending' : ev.decision;
-                const statusText = !ev
-                  ? 'Awaiting review'
-                  : ev.decision === 'escalate'
-                  ? 'Escalated'
-                  : 'Info requested';
+            <div className="ov-tiles" role="group" aria-label="Real investigation counts">
+              <button
+                type="button"
+                className={`ov-tile ${activeTab === 'pending' ? 'is-selected' : ''}`}
+                onClick={() => setActiveTab('pending')}
+              >
+                <span className="ov-tile__icon ov-tile__icon--blue" aria-hidden="true">
+                  <MissingIcon width={18} height={18} />
+                </span>
+                <span className="ov-tile__data">
+                  <span className="ov-tile__label">Pending</span>
+                  <span className="ov-tile__val mono">{summaryCounts.pending}</span>
+                </span>
+              </button>
 
-                return (
-                  <li key={c.case_id} className="index-list__item">
+              <button
+                type="button"
+                className={`ov-tile ${activeTab === 'escalate' ? 'is-selected' : ''}`}
+                onClick={() => setActiveTab('escalate')}
+              >
+                <span className="ov-tile__icon ov-tile__icon--indigo" aria-hidden="true">
+                  <ConflictIcon width={18} height={18} />
+                </span>
+                <span className="ov-tile__data">
+                  <span className="ov-tile__label">Escalated</span>
+                  <span className="ov-tile__val mono">{summaryCounts.escalate}</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`ov-tile ${activeTab === 'request_info' ? 'is-selected' : ''}`}
+                onClick={() => setActiveTab('request_info')}
+              >
+                <span className="ov-tile__icon ov-tile__icon--sky" aria-hidden="true">
+                  <QueueIcon width={18} height={18} />
+                </span>
+                <span className="ov-tile__data">
+                  <span className="ov-tile__label">Info Req.</span>
+                  <span className="ov-tile__val mono">{summaryCounts.request_info}</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="ov-tile"
+                onClick={() => onFilterInvestigations('approve')}
+              >
+                <span className="ov-tile__icon ov-tile__icon--emerald" aria-hidden="true">
+                  <ShieldCheckIcon width={18} height={18} />
+                </span>
+                <span className="ov-tile__data">
+                  <span className="ov-tile__label">Approved</span>
+                  <span className="ov-tile__val mono">{summaryCounts.approve}</span>
+                </span>
+              </button>
+            </div>
+          </section>
+
+          {/* Rounded Investigation Queue Table Card */}
+          <section className="ov-surface" aria-label="Investigation queue">
+            <div className="ov-surface__head">
+              <div>
+                <h2 className="ov-surface__title">Active Queue</h2>
+                <p className="ov-surface__sub">
+                  Select any row to inspect evidence or continue review.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn-pill btn-pill--primary btn-pill--sm"
+                onClick={onStartInvestigation}
+              >
+                <PlusIcon width={14} height={14} />
+                <span>New Investigation</span>
+              </button>
+            </div>
+
+            <div className="ov-toolbar">
+              <div className="ov-tabs" role="tablist" aria-label="Filter queue">
+                {REGISTER_TABS.map((tab) => {
+                  const isActive = activeTab === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`ov-tab ${isActive ? 'is-active' : ''}`}
+                      onClick={() => setActiveTab(tab.key)}
+                    >
+                      <span>{tab.label}</span>
+                      <span className="ov-tab__count mono">{registerCounts[tab.key]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <label className="cmd-search ov-search">
+                <SearchIcon width={14} height={14} className="cmd-search__icon" />
+                <span className="sr-only">Search investigations</span>
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search ID, customer, issue…"
+                />
+              </label>
+            </div>
+
+            <div className="ov-list-wrap">
+              {filteredRows.length === 0 ? (
+                <div className="cmd-empty">
+                  <p className="cmd-empty__title">No investigations match this filter</p>
+                  <p className="muted small">
+                    Clear your search or choose another tab to see more cases.
+                  </p>
+                  {searchQuery && (
                     <button
                       type="button"
-                      className={`index-row index-row--${stateClass}`}
-                      onClick={() => onOpenCase(c.case_id)}
+                      className="btn-pill btn-pill--secondary btn-pill--sm"
+                      onClick={() => setSearchQuery('')}
                     >
-                      <span className="index-row__num mono">
-                        {String(i + 1).padStart(2, '0')}
-                      </span>
-                      <div className="index-row__body">
-                        <div className="index-row__top">
-                          <code className="index-row__id mono">{c.case_id}</code>
-                          <span className={`state-pill state-pill--${stateClass}`}>
-                            {statusText}
-                          </span>
-                          {ev?.reason_code && (
-                            <span className="index-row__reason mono">{ev.reason_code}</span>
-                          )}
-                        </div>
-                        <p className="index-row__msg">{c.customer_message}</p>
-                      </div>
-                      <span className="index-row__cta">
-                        {ev ? 'Inspect →' : 'Open →'}
-                      </span>
+                      Clear search
                     </button>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </section>
+                  )}
+                </div>
+              ) : (
+                <ul className="ov-case-list" aria-label="Active investigation cases">
+                  {filteredRows.map((c) => {
+                    const ev = c.latest_evaluation;
+                    const rowStatus = getRowStatus(c);
+                    const CaseIcon =
+                      rowStatus.key === 'escalate'
+                        ? ConflictIcon
+                        : rowStatus.key === 'pending'
+                        ? MissingIcon
+                        : rowStatus.key === 'request_info'
+                        ? QueueIcon
+                        : ShieldCheckIcon;
+                    return (
+                      <li key={c.case_id} className="ov-case-list__item">
+                        <button
+                          type="button"
+                          className={`ov-case-item ov-case-item--${rowStatus.key}`}
+                          onClick={() => onOpenCase(c.case_id)}
+                        >
+                          <span
+                            className={`ov-case-item__icon ov-case-item__icon--${rowStatus.key}`}
+                            aria-hidden="true"
+                          >
+                            <CaseIcon width={18} height={18} />
+                          </span>
 
-        {/* Right: Recent Evaluated Decisions Ledger */}
-        <section className="ws-column ws-column--rail" aria-label="Recent decisions">
-          <div className="section-rule-head">
-            <div>
-              <p className="kicker">Activity Ledger</p>
-              <h2 className="heading-serif">Recent Decisions</h2>
+                          <div className="ov-case-item__primary">
+                            <span className="ov-case-item__title">
+                              {formatScenarioLabel(c.scenario_type)}
+                            </span>
+                            <span className="ov-case-item__meta mono">
+                              {c.case_id}
+                              {c.customer_id ? ` · ${c.customer_id}` : ''}
+                            </span>
+                          </div>
+
+                          <p className="ov-case-item__excerpt">{c.customer_message}</p>
+
+                          <div className="ov-case-item__status">
+                            {ev ? (
+                              <DecisionBadge decision={ev.decision} size="sm" />
+                            ) : (
+                              <span className={`cmd-status cmd-status--${rowStatus.key}`}>
+                                {rowStatus.label}
+                              </span>
+                            )}
+                          </div>
+
+                          <span className="ov-case-item__time mono">{getLastActivity(c)}</span>
+
+                          <span className="ov-case-item__action" aria-hidden="true">
+                            {ev ? 'Inspect →' : 'Review →'}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
-            <span className="mono section-count">{evaluatedTotal} evaluated</span>
-          </div>
 
-          {recentEvaluated.length === 0 ? (
-            <p className="muted empty-note ws-empty">No completed decisions recorded yet.</p>
-          ) : (
-            <ul className="ledger-compact">
-              {recentEvaluated.map((c) => {
-                const ev = c.latest_evaluation;
-                const ts = formatDecisionTimestamp(ev.created_at);
-                return (
+            <div className="ov-surface__foot">
+              <span className="mono ov-foot-meta">
+                Showing {filteredRows.length} of {summaryCounts.total} investigations
+              </span>
+              <button
+                type="button"
+                className="btn-pill btn-pill--secondary btn-pill--sm"
+                onClick={() => onFilterInvestigations('all')}
+              >
+                View all investigations →
+              </button>
+            </div>
+          </section>
+        </div>
+
+        {/* Right Rail: Quick Actions + Pending Reviews + Recent Decisions */}
+        <aside className="ov-rail" aria-label="Quick actions and recent activity">
+          {/* Quick Actions Card (inspired by uploaded reference) */}
+          <section className="ov-side-card">
+            <h2 className="ov-side-card__title">Quick Actions</h2>
+            <div className="ov-actions">
+              <button
+                type="button"
+                className="ov-action-btn ov-action-btn--primary"
+                onClick={onStartInvestigation}
+              >
+                <span className="ov-action-btn__icon" aria-hidden="true">
+                  <PlusIcon width={16} height={16} />
+                </span>
+                <span>New Investigation</span>
+              </button>
+
+              <button
+                type="button"
+                className="ov-action-btn"
+                onClick={() => onNavigate('library')}
+              >
+                <span className="ov-action-btn__icon" aria-hidden="true">
+                  <RecordsIcon width={16} height={16} />
+                </span>
+                <span>Official Policies ({policyCount})</span>
+              </button>
+
+              <button
+                type="button"
+                className="ov-action-btn"
+                onClick={() => onFilterInvestigations('escalate')}
+              >
+                <span className="ov-action-btn__icon" aria-hidden="true">
+                  <ConflictIcon width={16} height={16} />
+                </span>
+                <span>Escalated Queue ({summaryCounts.escalate})</span>
+              </button>
+
+              <button
+                type="button"
+                className="ov-action-btn"
+                onClick={() => onFilterInvestigations('all')}
+              >
+                <span className="ov-action-btn__icon" aria-hidden="true">
+                  <QueueIcon width={16} height={16} />
+                </span>
+                <span>All Cases ({summaryCounts.total})</span>
+              </button>
+            </div>
+          </section>
+
+          {/* Pending Reviews */}
+          <section className="ov-side-card">
+            <div className="ov-side-card__head">
+              <h2 className="ov-side-card__title">Pending Reviews</h2>
+              <span className="ov-pill-count mono">{summaryCounts.pending}</span>
+            </div>
+            {pendingQueue.length === 0 ? (
+              <p className="muted small">No cases waiting for review.</p>
+            ) : (
+              <ul className="ov-mini-list">
+                {pendingQueue.map((c) => (
                   <li key={c.case_id}>
                     <button
                       type="button"
-                      className="ledger-compact__row"
+                      className="ov-mini-item"
                       onClick={() => onOpenCase(c.case_id)}
                     >
-                      <div className="ledger-compact__top">
-                        <code className="mono">{c.case_id}</code>
-                        <DecisionBadge decision={ev.decision} size="sm" />
-                      </div>
-                      <div className="ledger-compact__bottom">
-                        <span className="mono muted">{ev.reason_code}</span>
-                        <span className="mono muted">{ts || c.submitted_at || '—'}</span>
-                      </div>
+                      <span className="ov-mini-item__id mono">{c.case_id}</span>
+                      <span className="ov-mini-item__sub">
+                        {formatScenarioLabel(c.scenario_type)}
+                      </span>
                     </button>
                   </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Recent Decisions */}
+          <section className="ov-side-card">
+            <div className="ov-side-card__head">
+              <h2 className="ov-side-card__title">Recent Decisions</h2>
+              <span className="ov-pill-count mono">{policyCount + txnCount + approvalCount} refs</span>
+            </div>
+            {recentActivity.length === 0 ? (
+              <p className="muted small">No completed decisions yet.</p>
+            ) : (
+              <ul className="ov-mini-list">
+                {recentActivity.map((c) => {
+                  const ev = c.latest_evaluation;
+                  return (
+                    <li key={c.case_id}>
+                      <button
+                        type="button"
+                        className="ov-mini-item"
+                        onClick={() => onOpenCase(c.case_id)}
+                      >
+                        <div className="ov-mini-item__top">
+                          <span className="ov-mini-item__id mono">{c.case_id}</span>
+                          <DecisionBadge decision={ev.decision} size="sm" />
+                        </div>
+                        <span className="ov-mini-item__sub mono">{getLastActivity(c)}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </aside>
       </div>
-
-      {/* BAND 3: Slim Horizontal Authoritative Sources & Engine Strip */}
-      <section className="ws-library-strip" aria-label="Authoritative evidence sources and status">
-        <div className="ws-library-strip__items">
-          <div className="strip-stat">
-            <span className="strip-stat__label">Policies</span>
-            <span className="strip-stat__val mono">{policyCount}</span>
-          </div>
-          <div className="strip-stat__sep" aria-hidden="true" />
-          <div className="strip-stat">
-            <span className="strip-stat__label">Transactions</span>
-            <span className="strip-stat__val mono">{txnCount}</span>
-          </div>
-          <div className="strip-stat__sep" aria-hidden="true" />
-          <div className="strip-stat">
-            <span className="strip-stat__label">Approvals</span>
-            <span className="strip-stat__val mono">{approvalCount}</span>
-          </div>
-          <div className="strip-stat__sep" aria-hidden="true" />
-          <div className="strip-stat">
-            <span className="strip-stat__label">Approval Register</span>
-            <span className="strip-stat__val mono">{approvalRegStatus}</span>
-          </div>
-          <div className="strip-stat__sep" aria-hidden="true" />
-          <div className="strip-stat">
-            <span className="strip-stat__label">Decision Authority</span>
-            <span className="strip-stat__val mono">Deterministic</span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className="text-link"
-          onClick={() => onNavigate('library')}
-        >
-          Open Evidence Library →
-        </button>
-      </section>
     </div>
   );
 }

@@ -1,117 +1,157 @@
 /* =========================================================================
-   TrustDesk 2.0 Design Tokens — Modern Classic Editorial
-   Balanced neutral stone foundation with controlled palette accents:
-     Soft Charcoal  #343B39
-     Deep Petrol    #345B57
-     Terracotta     #A65F4C
-     Muted Sand     #E5CFA9
-     Sage           #A7AD96
-     Warm Parchment #E7DFD0
-   Flat surfaces, crisp hairline borders, zero gradients or dark-mode chrome.
+   TrustDesk Design Tokens — Bright AI Workspace
+   Inspired by the Canva reference:
+     Main Canvas        #FFFFFF (clean white)
+     Sidebar Surface    #F5F7FC (cool pale blue-grey)
+     Hero Halo          Soft lavender / periwinkle radial glow
+     Primary Accent     #5B4DF0 (vibrant indigo / blue-violet)
+     Typography         #181D2B (deep charcoal)
+     Starter Icon Tiles Pastel Blue, Violet, Amber, Pink
+   Zero cream, zero beige, zero parchment, zero sage, zero dark masthead.
    ========================================================================= */
 
 :root {
-  /* Typography Pairing */
-  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  /* Modern Sans-Serif Typography */
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Core Controlled Palette */
-  --charcoal: #343b39;
-  --charcoal-strong: #232826;
-  --charcoal-soft: #4e5653;
-  --petrol: #345b57;
-  --petrol-hover: #284845;
-  --petrol-soft: #e9efee;
-  --petrol-border: #bfd0cd;
-  --terracotta: #a65f4c;
-  --terracotta-hover: #8d4e3d;
-  --terracotta-soft: #f5ebe7;
-  --terracotta-border: #dfc0b7;
-  --sand: #e5cfa9;
-  --sand-soft: #f6efe2;
-  --sand-border: #d8c29a;
-  --sand-ink: #6a5226;
-  --sage: #a7ad96;
-  --sage-soft: #eff1ec;
-  --sage-border: #cfd4c4;
-  --parchment: #e7dfd0;
-  --parchment-soft: #f4f0e8;
+  /* Vibrant Indigo / Blue-Violet Primary Accent */
+  --indigo: #5b4df0;
+  --indigo-hover: #4a3cd9;
+  --indigo-active: #3d31bf;
+  --indigo-soft: #f0eeff;
+  --indigo-border: #cfc8fc;
+  --indigo-glow: rgba(91, 77, 240, 0.24);
 
-  /* Balanced Neutral Foundations (not pure white, not parchment/sage dominant) */
-  --bg-canvas: #f2f1ed;
-  --bg-canvas-deep: #e8e6e0;
-  --bg-surface: #f9f8f5;
-  --bg-paper: #f9f8f5;
-  --bg-elevated: #fcfbf9;
-  --bg-subtle: #ecebe6;
-  --bg-muted: #e3e1da;
+  /* Pastel Starter Icon Tiles */
+  --tile-blue-bg: #eaf2ff;
+  --tile-blue-border: #cfe0ff;
+  --tile-blue-fg: #2563eb;
 
-  /* Sidebar Foundation — clean structured stone/neutral (light, editorial) */
-  --sidebar-bg: #ebe9e3;
-  --sidebar-border: #d5d2c9;
+  --tile-violet-bg: #f3edff;
+  --tile-violet-border: #ddd0ff;
+  --tile-violet-fg: #7c3aed;
 
-  /* Borders & Hairlines */
-  --border-hairline: #dfddd6;
-  --border-default: #cbc8bf;
-  --border-strong: #a9a59a;
+  --tile-amber-bg: #fff4df;
+  --tile-amber-border: #fce0a4;
+  --tile-amber-fg: #b45309;
 
-  /* Ink Scale */
-  --ink-primary: #252b29;
-  --ink-secondary: #3f4745;
-  --ink-muted: #5c6360;
-  --ink-faint: #787e7b;
-  --ink-on-dark: #f7f6f2;
+  --tile-pink-bg: #ffecf4;
+  --tile-pink-border: #f9cde0;
+  --tile-pink-fg: #c0266d;
 
-  /* Action Accent Aliases (Deep Petrol) */
-  --accent: var(--petrol);
-  --accent-hover: var(--petrol-hover);
-  --accent-soft: var(--petrol-soft);
-  --accent-border: var(--petrol-border);
-  --focus-ring: rgba(52, 91, 87, 0.28);
+  /* Clean White & Cool Pale Blue-Grey Neutrals */
+  --bg-canvas: #ffffff;
+  --bg-canvas-deep: #f2f5fb;
+  --bg-surface: #ffffff;
+  --bg-paper: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #f6f8fc;
+  --bg-muted: #edf1f8;
 
-  /* Semantic Decision Colors — restrained, high-contrast, harmonious */
-  --approve-fg: #264844;
-  --approve-bg: #e7efed;
-  --approve-border: #b6cbc8;
-  --approve-accent: #345b57;
+  /* Light Left Sidebar */
+  --sidebar-bg: #f5f7fc;
+  --sidebar-border: #e3e8f2;
 
-  --reject-fg: #7f3d2d;
-  --reject-bg: #f6ebe7;
-  --reject-border: #dfbeb4;
-  --reject-accent: #a65f4c;
+  /* Crisp Cool Hairline Borders */
+  --border-hairline: #e9edf5;
+  --border-default: #d7deeb;
+  --border-strong: #b4bfd1;
 
-  --request-fg: #6b501f;
-  --request-bg: #f7efe0;
-  --request-border: #dbc295;
-  --request-accent: #b08843;
+  /* High-Contrast Ink Scale */
+  --ink-primary: #181d2b;
+  --ink-secondary: #3c4559;
+  --ink-muted: #606a80;
+  --ink-faint: #8791a6;
+  --ink-on-dark: #ffffff;
 
-  --escalate-fg: #343b39;
-  --escalate-bg: #eaebe6;
-  --escalate-border: #c2c6b6;
-  --escalate-accent: #5e665a;
+  /* Legacy Variable Aliases (all redirected to the new bright AI workspace palette) */
+  --graphite: #1e2436;
+  --graphite-soft: #2a3248;
+  --graphite-border: #38415a;
+  --charcoal: #262e42;
+  --charcoal-strong: #181d2b;
+  --charcoal-soft: #4c566e;
+
+  --petrol: var(--indigo);
+  --petrol-hover: var(--indigo-hover);
+  --petrol-active: var(--indigo-active);
+  --petrol-soft: var(--indigo-soft);
+  --petrol-border: var(--indigo-border);
+
+  --coral: #e14d62;
+  --coral-hover: #c53a4f;
+  --coral-soft: #fff0f2;
+  --coral-border: #f5bcc5;
+
+  --terracotta: var(--coral);
+  --terracotta-hover: var(--coral-hover);
+  --terracotta-soft: var(--coral-soft);
+  --terracotta-border: var(--coral-border);
+
+  --sand: #f0b44c;
+  --sand-soft: #fff7e6;
+  --sand-border: #f5d89a;
+  --sand-ink: #8a5308;
+
+  --sage: #64748b;
+  --sage-soft: #f2f5fb;
+  --sage-border: #d7deeb;
+
+  --parchment: #eaeff7;
+  --parchment-soft: #f6f8fc;
+
+  /* Action Accent Aliases */
+  --accent: var(--indigo);
+  --accent-hover: var(--indigo-hover);
+  --accent-soft: var(--indigo-soft);
+  --accent-border: var(--indigo-border);
+  --focus-ring: rgba(91, 77, 240, 0.24);
+
+  /* Semantic Decision Colors — fresh, harmonious, accessible */
+  --approve-fg: #047857;
+  --approve-bg: #ecfdf5;
+  --approve-border: #a7f3d0;
+  --approve-accent: #10b981;
+
+  --reject-fg: #be123c;
+  --reject-bg: #fff1f2;
+  --reject-border: #fecdd3;
+  --reject-accent: #e11d48;
+
+  --request-fg: #92400e;
+  --request-bg: #fffbeb;
+  --request-border: #fde68a;
+  --request-accent: #f59e0b;
+
+  --escalate-fg: #4338ca;
+  --escalate-bg: #eef2ff;
+  --escalate-border: #c7d2fe;
+  --escalate-accent: #6366f1;
 
   /* Code Preview Surface */
-  --bg-code: #292f2d;
+  --bg-code: #171c2b;
 
   /* Layout Sizing */
   --sidebar-width: 248px;
-  --topbar-height: 68px;
+  --topbar-height: 56px;
 
-  /* Crisp Architectural Radii */
-  --radius-xs: 3px;
-  --radius-sm: 5px;
-  --radius-md: 7px;
-  --radius-lg: 9px;
+  /* Friendly Rounded Radii */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
   --radius-full: 999px;
 
-  /* Flat Minimal Separation (no heavy drop shadows or glows) */
-  --shadow-xs: 0 1px 0 rgba(35, 40, 38, 0.04);
-  --shadow-sm: 0 1px 3px rgba(35, 40, 38, 0.06);
-  --shadow-md: 0 8px 24px rgba(35, 40, 38, 0.12);
+  /* Soft Airy Shadows */
+  --shadow-xs: 0 1px 2px rgba(24, 29, 43, 0.04);
+  --shadow-sm: 0 4px 12px rgba(24, 29, 43, 0.06), 0 1px 2px rgba(24, 29, 43, 0.04);
+  --shadow-md: 0 14px 34px rgba(59, 68, 118, 0.1), 0 2px 6px rgba(24, 29, 43, 0.05);
+  --shadow-composer: 0 18px 42px rgba(85, 76, 200, 0.1), 0 3px 10px rgba(24, 29, 43, 0.04);
 
   /* Purposeful Motion */
   --ease-out: cubic-bezier(0.2, 0.72, 0.2, 1);
-  --duration-fast: 150ms;
+  --duration-fast: 140ms;
   --duration-base: 195ms;
 }

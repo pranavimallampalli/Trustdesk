@@ -9,18 +9,21 @@ function humanizeRuleKey(key) {
   return key.replace(/_/g, ' ');
 }
 
-export default function StructuredRecordCard({ record }) {
+export default function StructuredRecordCard({ record, conflictLabel = null }) {
   const [showRaw, setShowRaw] = useState(false);
 
   if (!record || !record.data) return null;
   const { type, id, data } = record;
 
   return (
-    <div className="record-card">
+    <div className={`record-card ${conflictLabel ? 'record-card--conflict' : ''}`}>
       <div className="record-card__head">
         <div className="record-card__title">
           <span className="mini-tag">{type}</span>
           <code className="record-card__id">{id}</code>
+          {conflictLabel && (
+            <span className="record-conflict-pill">{conflictLabel}</span>
+          )}
         </div>
         <button
           type="button"

@@ -135,11 +135,10 @@ export default function ReferenceRecordsView({ records, isLoading, loadError, on
           </div>
 
           <span
-            className={`status-tag ${
-              approvalRegisterStatus === 'available'
-                ? 'status-tag--verified'
-                : 'status-tag--unverified'
-            }`}
+            className={`status-tag ${approvalRegisterStatus === 'available'
+              ? 'status-tag--verified'
+              : 'status-tag--unverified'
+              }`}
           >
             Approval Register: {approvalRegisterStatus}
           </span>
@@ -220,17 +219,12 @@ export default function ReferenceRecordsView({ records, isLoading, loadError, on
             {filteredTransactions.map((t) => {
               const isConflict = conflictingTxnOrders.has(String(t.entity_ref).toUpperCase());
               return (
-                <div
-                  key={t.record_id}
-                  className={isConflict ? 'record-wrap record-wrap--conflict' : 'record-wrap'}
-                >
-                  {isConflict && (
-                    <div className="record-flag record-flag--conflict">
-                      Conflicting authoritative records for {t.entity_ref}
-                    </div>
-                  )}
+                <div key={t.record_id} className="record-wrap">
                   <StructuredRecordCard
                     record={{ type: 'Transaction', id: t.record_id, data: t }}
+                    conflictLabel={
+                      isConflict ? `Conflict: ${t.entity_ref}` : null
+                    }
                   />
                 </div>
               );
@@ -255,17 +249,12 @@ export default function ReferenceRecordsView({ records, isLoading, loadError, on
             {filteredApprovals.map((a) => {
               const isConflict = conflictingApprovalOrders.has(String(a.entity_ref).toUpperCase());
               return (
-                <div
-                  key={a.approval_id}
-                  className={isConflict ? 'record-wrap record-wrap--conflict' : 'record-wrap'}
-                >
-                  {isConflict && (
-                    <div className="record-flag record-flag--conflict">
-                      Conflicting approval records for {a.entity_ref}
-                    </div>
-                  )}
+                <div key={a.approval_id} className="record-wrap">
                   <StructuredRecordCard
                     record={{ type: 'Approval', id: a.approval_id, data: a }}
+                    conflictLabel={
+                      isConflict ? `Conflict: ${a.entity_ref}` : null
+                    }
                   />
                 </div>
               );

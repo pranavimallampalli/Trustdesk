@@ -12,7 +12,7 @@ const iconProps = {
   'aria-hidden': 'true',
 };
 
-/** Flat Modern Classic TrustDesk emblem (deep petrol, warm sand check, crisp frame) */
+/** Vibrant Indigo / Blue-Violet TrustDesk emblem matching the AI workspace */
 export function BrandMark({ size = 32 }) {
   return (
     <svg
@@ -22,20 +22,73 @@ export function BrandMark({ size = 32 }) {
       fill="none"
       aria-hidden="true"
     >
-      <rect width="40" height="40" rx="6" fill="#345B57" />
+      <defs>
+        <linearGradient id="td-brand-grad" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#6E5BFF" />
+          <stop offset="100%" stopColor="#4338CA" />
+        </linearGradient>
+      </defs>
+      <rect width="40" height="40" rx="11" fill="url(#td-brand-grad)" />
       <path
-        d="M20 8L29.5 12V19.4C29.5 25.3 25.4 29.8 20 32C14.6 29.8 10.5 25.3 10.5 19.4V12L20 8Z"
-        stroke="#F7F6F2"
-        strokeWidth="1.5"
+        d="M20 9.5L28.5 13V19.6C28.5 24.9 24.8 29 20 31C15.2 29 11.5 24.9 11.5 19.6V13L20 9.5Z"
+        stroke="#FFFFFF"
+        strokeWidth="1.9"
         strokeLinejoin="round"
       />
       <path
-        d="M15.8 19.9L18.8 22.9L24.4 17.1"
-        stroke="#E5CFA9"
-        strokeWidth="2.1"
+        d="M16 20L18.9 22.9L24.2 17.4"
+        stroke="#FFFFFF"
+        strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+export function RefundIcon(props) {
+  return (
+    <svg {...iconProps} {...props}>
+      <path d="M3 10h13a4 4 0 0 1 0 8H9" />
+      <path d="M7 6L3 10l4 4" />
+    </svg>
+  );
+}
+
+export function ShieldCheckIcon(props) {
+  return (
+    <svg {...iconProps} {...props}>
+      <path d="M12 3l7.5 3v5.5c0 5-3.2 8.7-7.5 10.5-4.3-1.8-7.5-5.5-7.5-10.5V6L12 3z" />
+      <path d="M9 12.2l2 2 4-4.2" />
+    </svg>
+  );
+}
+
+export function ConflictIcon(props) {
+  return (
+    <svg {...iconProps} {...props}>
+      <path d="M12 4l9 16H3L12 4z" />
+      <path d="M12 10v4" />
+      <path d="M12 17.5h.01" />
+    </svg>
+  );
+}
+
+export function MissingIcon(props) {
+  return (
+    <svg {...iconProps} {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.5" />
+      <path d="M12 17.2h.01" />
+    </svg>
+  );
+}
+
+export function SendIcon(props) {
+  return (
+    <svg {...iconProps} {...props}>
+      <path d="M5 12h14" />
+      <path d="M13 6l6 6-6 6" />
     </svg>
   );
 }

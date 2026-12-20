@@ -14,7 +14,7 @@ import CaseQueueView from './components/CaseQueueView.jsx';
 import ReferenceRecordsView from './components/ReferenceRecordsView.jsx';
 
 export default function App() {
-  const [activeView, setActiveView] = useState('workspace');
+  const [activeView, setActiveView] = useState('new');
   const [health, setHealth] = useState(null);
   const [records, setRecords] = useState(null);
   const [cases, setCases] = useState([]);
@@ -249,6 +249,8 @@ export default function App() {
       activeView={activeView}
       onNavigate={setActiveView}
       onNewInvestigation={openNewInvestigation}
+      recentCases={cases}
+      onOpenCase={handleOpenCase}
       health={health}
       counts={{
         cases: cases.length,
