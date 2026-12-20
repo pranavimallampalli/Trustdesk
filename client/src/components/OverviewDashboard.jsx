@@ -1,87 +1,28 @@
 import React from 'react';
 import DecisionBadge from './DecisionBadge.jsx';
-
-const OUTCOME_META = [
-  { key: 'approve', label: 'Approve', stroke: '#2d936c', barClass: 'dist--approve' },
-  { key: 'reject', label: 'Reject', stroke: '#c14b4b', barClass: 'dist--reject' },
-  { key: 'request_info', label: 'Request Info', stroke: '#c78c28', barClass: 'dist--request_info' },
-  { key: 'escalate', label: 'Escalate', stroke: '#7c62b5', barClass: 'dist--escalate' },
-];
-
-/** Clean inline SVG Donut Ring Gauge — zero charting dependency */
-function OutcomeDonut({ counts, total }) {
-  const size = 152;
-  const strokeWidth = 14;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-
-  let cumulativeOffset = 0;
-
-  return (
-    <div className="donut-wrap" role="img" aria-label={`Decision distribution across ${total} evaluated cases`}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="donut-svg">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="rgba(255,255,255,0.1)"
-          strokeWidth={strokeWidth}
-        />
-        {total > 0 &&
-          OUTCOME_META.map((item) => {
-            const val = counts[item.key] || 0;
-            if (val === 0) return null;
-            const segLen = (val / total) * circumference;
-            const gap = total > val ? 3 : 0;
-            const dash = Math.max(2, segLen - gap);
-            const dashArray = `${dash} ${circumference - dash}`;
-            const dashOffset = -cumulativeOffset;
-            cumulativeOffset += segLen;
-            return (
-              <circle
-                key={item.key}
-                cx={size / 2}
-                cy={size / 2}
-                r={radius}
-                fill="none"
-                stroke={item.stroke}
-                strokeWidth={strokeWidth}
-                strokeDasharray={dashArray}
-                strokeDashoffset={dashOffset}
-                transform={`rotate(-90 ${size / 2} ${size / 2})`}
-                className="donut-seg"
-              />
-            );
-          })}
-      </svg>
-      <div className="donut-center">
-        <span className="donut-center__num">{total}</span>
-        <span className="donut-center__lbl">Evaluated</span>
-      </div>
-    </div>
-  );
-}
+import { PlusIcon, RecordsIcon } from './Icons.jsx';
+import { formatDecisionTimestamp } from '../utils/format.js';
 
 export default function OverviewDashboard({
   cases,
-  pairedGroups,
+  records,
   summaryCounts,
   health,
   isLoading,
   loadError,
   onRetry,
+  onStartInvestigation,
   onNavigate,
-  onFilterQueue,
   onOpenCase,
+  onFilterInvestigations,
 }) {
   if (loadError && cases.length === 0) {
     return (
-      <section className="card state-card--error" role="alert">
-        <h2>Unable to load dashboard data</h2>
-        <p className="muted small">{loadError}</p>
+      <section className="panel panel--error" role="alert">
+        <h2 className="panel__title-serif">Unable to reach TrustDesk backend</h2>
+        <p className="muted">{loadError}</p>
         <div>
-          <button type="button" className="btn btn--primary btn--sm" onClick={onRetry}>
+          <button type="button" className="btn btn--primary" onClick={onRetry}>
             Retry Connection
           </button>
         </div>
@@ -91,26 +32,18 @@ export default function OverviewDashboard({
 
   if (isLoading && cases.length === 0) {
     return (
-      <div className="stack" aria-busy="true" aria-label="Loading dashboard">
-        <div className="masthead-skeleton">
+      <div className="stack-lg" aria-busy="true" aria-label="Loading workspace">
+        <div className="ws-welcome-skeleton">
           <div className="skeleton skeleton--lg" />
           <div className="skeleton skeleton--sm" />
         </div>
-        <div className="kpi-grid-4">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="kpi-card">
-              <div className="skeleton skeleton--xs" />
-              <div className="skeleton skeleton--lg" />
-            </div>
-          ))}
-        </div>
-        <div className="overview-grid">
-          <div className="card">
+        <div className="ws-grid">
+          <div className="panel">
             <div className="skeleton skeleton--row" />
             <div className="skeleton skeleton--row" />
             <div className="skeleton skeleton--row" />
           </div>
-          <div className="card">
+          <div className="panel">
             <div className="skeleton skeleton--row" />
             <div className="skeleton skeleton--row" />
           </div>
@@ -119,289 +52,263 @@ export default function OverviewDashboard({
     );
   }
 
-  const evaluatedTotal =
-    summaryCounts.approve +
-    summaryCounts.reject +
-    summaryCounts.request_info +
-    summaryCounts.escalate;
-
-  const coveragePct =
-    summaryCounts.total > 0
-      ? Math.round((evaluatedTotal / summaryCounts.total) * 100)
-      : 0;
-
-  const exceptionRate =
-    evaluatedTotal > 0
-      ? Math.round(((summaryCounts.reject + summaryCounts.escalate) / evaluatedTotal) * 100)
-      : 0;
-
   const recentCases = cases
     .slice()
     .sort((a, b) => {
       const aTime = a.latest_evaluation?.created_at || a.created_at || '';
       const bTime = b.latest_evaluation?.created_at || b.created_at || '';
-      return bTime.localeCompare(aTime);
+      return bTime.localeCompare(aTime) || a.case_id.localeCompare(b.case_id);
+    })
+    .slice(0, 8);
+
+  const unresolvedCases = cases
+    .filter((c) => {
+      const d = c.latest_evaluation?.decision;
+      return !d || d === 'request_info' || d === 'escalate';
+    })
+    .sort((a, b) => {
+      // Pending first, then escalate, then request_info
+      const rank = (c) => {
+        const d = c.latest_evaluation?.decision;
+        if (!d) return 0;
+        if (d === 'escalate') return 1;
+        return 2;
+      };
+      return rank(a) - rank(b) || a.case_id.localeCompare(b.case_id);
     })
     .slice(0, 6);
 
-  const pct = (n) => (evaluatedTotal > 0 ? Math.round((n / evaluatedTotal) * 100) : 0);
+  const policyCount = records?.policies?.length ?? health?.policies_loaded ?? 0;
+  const txnCount = records?.transactions?.length ?? 0;
+  const approvalCount = records?.approvals?.length ?? 0;
+  const approvalRegStatus = records?.register_statuses?.approvals?.status || 'unknown';
 
   return (
-    <div className="stack-lg">
-      {/* Executive Navy Masthead with Antique-Gold Rule & SVG Outcome Ring */}
-      <section className="exec-masthead" aria-label="Executive evaluation summary">
-        <div className="exec-masthead__left">
-          <div className="exec-kicker">
-            <span className="gold-rule" aria-hidden="true" />
-            <span>Trust &amp; Compliance Briefing</span>
-          </div>
-          <h2 className="exec-headline">
-            Policy-grounded verdicts, separated cleanly from customer claims.
+    <div className="workspace-page">
+      {/* Structured Welcome & Primary Action Band (flat, calm, editorial) */}
+      <section className="ws-intro" aria-label="Workspace introduction">
+        <div className="ws-intro__main">
+          <p className="kicker">Decision-Support Workbench</p>
+          <h2 className="ws-intro__title">
+            Evidence-backed review for customer support requests.
           </h2>
-          <p className="exec-subcopy">
-            Every request passes through untrusted claim extraction, full multi-record retrieval,
-            and a deterministic precedence engine before any explanation is written.
+          <p className="ws-intro__copy">
+            Customer statements are treated strictly as unverified claims until checked against
+            official policies, transaction records, and the manager approval register.
           </p>
-
-          <div className="exec-metrics">
-            <div className="exec-stat">
-              <span className="exec-stat__val">{coveragePct}%</span>
-              <span className="exec-stat__lbl">
-                Coverage ({evaluatedTotal}/{summaryCounts.total})
-              </span>
-            </div>
-            <div className="exec-stat__divider" aria-hidden="true" />
-            <div className="exec-stat">
-              <span className="exec-stat__val">{exceptionRate}%</span>
-              <span className="exec-stat__lbl">Reject &amp; Escalate Share</span>
-            </div>
-            <div className="exec-stat__divider" aria-hidden="true" />
-            <div className="exec-stat">
-              <span className="exec-stat__val">{pairedGroups.length}</span>
-              <span className="exec-stat__lbl">Paired Exhibits</span>
-            </div>
-          </div>
-
-          <div className="exec-actions">
-            <button
-              type="button"
-              className="btn btn--gold"
-              onClick={() => onNavigate('review')}
-            >
-              Open Evaluate Workbench
-            </button>
-            <button
-              type="button"
-              className="btn btn--navy-ghost"
-              onClick={() => onNavigate('pairs')}
-            >
-              Inspect Paired Exhibits
-            </button>
-          </div>
         </div>
 
-        <div className="exec-masthead__right">
-          <OutcomeDonut counts={summaryCounts} total={evaluatedTotal} />
-          <div className="exec-donut-legend">
-            {OUTCOME_META.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                className="exec-legend-btn"
-                onClick={() => onFilterQueue(item.key)}
-              >
-                <span
-                  className="exec-legend-swatch"
-                  style={{ background: item.stroke }}
-                  aria-hidden="true"
-                />
-                <span className="exec-legend-name">{item.label}</span>
-                <span className="exec-legend-num">{summaryCounts[item.key] || 0}</span>
-              </button>
-            ))}
-          </div>
+        <div className="ws-intro__actions">
+          <button
+            type="button"
+            className="btn btn--primary btn--lg"
+            onClick={onStartInvestigation}
+          >
+            <PlusIcon width={16} height={16} />
+            <span>Start Investigation</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn--secondary"
+            onClick={() => onNavigate('investigations')}
+          >
+            Open Register ({summaryCounts.total})
+          </button>
         </div>
       </section>
 
-      {/* Four Crisp Editorial Decision Ledgers */}
-      <section className="kpi-grid-4" aria-label="Decision outcomes summary">
-        {OUTCOME_META.map((item) => {
-          const value = summaryCounts[item.key] || 0;
-          const share = pct(value);
-          return (
-            <button
-              key={item.key}
-              type="button"
-              className={`kpi-card kpi-card--interactive kpi-card--${item.key}`}
-              onClick={() => onFilterQueue(item.key)}
-            >
-              <div className="kpi-card__top">
-                <span className="kpi-card__label">{item.label}</span>
-                <span className="kpi-card__share">{share}%</span>
-              </div>
-              <strong className="kpi-card__value">{value}</strong>
-              <div className="kpi-meter" aria-hidden="true">
-                <div
-                  className={`kpi-meter__fill ${item.barClass}`}
-                  style={{ width: `${share}%` }}
-                />
-              </div>
-              <span className="kpi-card__hint">
-                Filter queue →
-              </span>
-            </button>
-          );
-        })}
-      </section>
-
-      {/* Lower Asymmetric Editorial Band */}
-      <div className="overview-grid">
-        {/* Recent Investigation Feed */}
-        <section className="card paper-card">
-          <div className="card__header">
+      {/* Main Two-Column Asymmetric Workspace Layout */}
+      <div className="ws-grid">
+        {/* Left: Structured Recent Investigations Register */}
+        <section className="panel" aria-label="Recent investigations">
+          <div className="panel__head">
             <div>
-              <p className="eyebrow eyebrow--gold">01 · Investigation Ledger</p>
-              <h2>Recent Evaluation Activity</h2>
+              <p className="kicker">Active Register</p>
+              <h2 className="panel__title-serif">Recent Investigations</h2>
             </div>
             <button
               type="button"
               className="btn btn--ghost btn--sm"
-              onClick={() => onFilterQueue('all')}
+              onClick={() => onFilterInvestigations('all')}
             >
-              Full Queue ({summaryCounts.total})
+              View all ({summaryCounts.total})
             </button>
           </div>
 
           {recentCases.length === 0 ? (
-            <div className="state-empty">
-              <p className="state-empty__title">No cases in workspace yet</p>
-              <p className="muted small">
-                Submit a customer request to generate your first evidence-backed dossier.
+            <div className="empty-block">
+              <p className="empty-block__title">No investigations recorded yet</p>
+              <p className="muted">
+                Launch your first investigation to extract claims, verify records, and generate a
+                deterministic decision dossier.
               </p>
               <button
                 type="button"
                 className="btn btn--primary btn--sm"
-                onClick={() => onNavigate('review')}
+                onClick={onStartInvestigation}
               >
-                New Evaluation
+                Start Investigation
               </button>
             </div>
           ) : (
-            <div className="activity-list">
-              {recentCases.map((c, idx) => {
-                const ev = c.latest_evaluation;
-                return (
-                  <button
-                    key={c.case_id}
-                    type="button"
-                    className={`activity-row activity-row--${ev?.decision || 'pending'}`}
-                    onClick={() => onOpenCase(c.case_id)}
-                  >
-                    <span className="activity-row__idx">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <div className="activity-row__main">
-                      <div className="activity-row__top">
-                        <code className="activity-row__id">{c.case_id}</code>
-                        <DecisionBadge decision={ev?.decision} size="sm" />
-                      </div>
-                      <p className="activity-row__msg">{c.customer_message}</p>
-                    </div>
-                    <span className="activity-row__action">
-                      {ev ? 'Dossier →' : 'Draft →'}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="register-wrap">
+              <table className="register-table">
+                <thead>
+                  <tr>
+                    <th>Case ID</th>
+                    <th>Statement</th>
+                    <th>Status</th>
+                    <th>Last Activity</th>
+                    <th className="col-action">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentCases.map((c) => {
+                    const ev = c.latest_evaluation;
+                    const ts = formatDecisionTimestamp(ev?.created_at || c.created_at);
+                    return (
+                      <tr key={c.case_id} onClick={() => onOpenCase(c.case_id)}>
+                        <td className="cell-id">
+                          <code className="mono">{c.case_id}</code>
+                          {c.customer_id && (
+                            <span className="cell-sub mono">{c.customer_id}</span>
+                          )}
+                        </td>
+                        <td className="cell-msg">
+                          <span>{c.customer_message}</span>
+                        </td>
+                        <td className="cell-status">
+                          <DecisionBadge decision={ev?.decision} size="sm" />
+                        </td>
+                        <td className="cell-time mono">{ts || c.submitted_at || '—'}</td>
+                        <td className="col-action">
+                          <button
+                            type="button"
+                            className="link-action"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenCase(c.case_id);
+                            }}
+                          >
+                            {ev ? 'Open →' : 'Review →'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </section>
 
-        {/* Right Column: Paired Exhibits Spotlight + Governance Seal */}
-        <div className="stack">
-          <section className="card paper-card">
-            <div className="card__header">
+        {/* Right Rail: Pending / Unresolved Queue + Compact Library & Status */}
+        <div className="ws-rail">
+          <section className="panel" aria-label="Pending and unresolved investigations">
+            <div className="panel__head">
               <div>
-                <p className="eyebrow eyebrow--gold">02 · Deception Exhibits</p>
-                <h2>Paired Case Comparisons</h2>
+                <p className="kicker kicker--terracotta">Needs Attention</p>
+                <h2 className="panel__title-serif">Unresolved Cases</h2>
               </div>
               <button
                 type="button"
                 className="btn btn--ghost btn--sm"
-                onClick={() => onNavigate('pairs')}
+                onClick={() => onFilterInvestigations('pending')}
               >
-                Compare
+                Pending ({summaryCounts.pending})
               </button>
             </div>
-            <p className="muted small">
-              Identical persuasive claims diverge strictly on verified backend records.
-            </p>
 
-            {pairedGroups.length === 0 ? (
-              <p className="muted small empty-note">No paired groups loaded.</p>
+            {unresolvedCases.length === 0 ? (
+              <p className="muted empty-note">No pending, escalated, or incomplete cases.</p>
             ) : (
-              <div className="pair-summary-list">
-                {pairedGroups.map(([groupId, items]) => (
-                  <button
-                    key={groupId}
-                    type="button"
-                    className="pair-summary-item"
-                    onClick={() => onNavigate('pairs')}
-                  >
-                    <div>
-                      <code className="activity-row__id">{groupId}</code>
-                      <p className="muted small">{items.length} linked exhibits</p>
-                    </div>
-                    <div className="pill-row">
-                      {items.map((item) => (
-                        <DecisionBadge
-                          key={item.case_id}
-                          decision={item.latest_evaluation?.decision}
-                          size="sm"
-                        />
-                      ))}
-                    </div>
-                  </button>
-                ))}
-              </div>
+              <ul className="unresolved-list">
+                {unresolvedCases.map((c) => {
+                  const ev = c.latest_evaluation;
+                  const stateLabel = !ev
+                    ? 'Awaiting evaluation'
+                    : ev.decision === 'escalate'
+                    ? 'Escalated'
+                    : 'Info requested';
+                  return (
+                    <li key={c.case_id}>
+                      <button
+                        type="button"
+                        className="unresolved-item"
+                        onClick={() => onOpenCase(c.case_id)}
+                      >
+                        <div className="unresolved-item__top">
+                          <code className="mono">{c.case_id}</code>
+                          <span
+                            className={`state-pill state-pill--${
+                              ev?.decision || 'pending'
+                            }`}
+                          >
+                            {stateLabel}
+                          </span>
+                        </div>
+                        <p className="unresolved-item__msg">{c.customer_message}</p>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </section>
 
-          <section className="card governance-card">
-            <div className="panel-heading">
+          <section className="panel panel--muted" aria-label="Evidence library and system status">
+            <div className="panel__head">
               <div>
-                <p className="eyebrow">03 · System Integrity</p>
-                <h3>Operational Status</h3>
+                <p className="kicker">Authoritative Sources</p>
+                <h3 className="panel__subtitle-serif">Evidence Library</h3>
               </div>
-              <span
-                className={`status-tag ${
-                  health?.status === 'ok' ? 'status-tag--verified' : 'status-tag--unverified'
-                }`}
-              >
-                {health?.status === 'ok' ? 'Operational' : 'Check'}
-              </span>
+              <RecordsIcon width={16} height={16} className="muted-icon" />
             </div>
-            <dl className="integrity-list">
+
+            <dl className="compact-facts">
               <div>
-                <dt>Storage</dt>
-                <dd>{health?.db || 'connecting'}</dd>
+                <dt>Official Policies</dt>
+                <dd className="mono">{policyCount}</dd>
               </div>
               <div>
-                <dt>Active Policies</dt>
-                <dd>{health?.policies_loaded ?? '—'}</dd>
+                <dt>Transactions</dt>
+                <dd className="mono">{txnCount}</dd>
               </div>
               <div>
-                <dt>Review Basis</dt>
-                <dd>Evidence-only</dd>
+                <dt>Approvals</dt>
+                <dd className="mono">{approvalCount}</dd>
               </div>
               <div>
-                <dt>Authority</dt>
-                <dd>Deterministic</dd>
+                <dt>Approval Register</dt>
+                <dd className="mono">{approvalRegStatus}</dd>
               </div>
             </dl>
-            <p className="governance-note">
-              The LLM never determines final outcomes or promotes customer claims to fact.
-            </p>
+
+            <div className="panel__divider" />
+
+            <dl className="compact-facts">
+              <div>
+                <dt>Evaluated</dt>
+                <dd className="mono">
+                  {summaryCounts.approve +
+                    summaryCounts.reject +
+                    summaryCounts.request_info +
+                    summaryCounts.escalate}
+                </dd>
+              </div>
+              <div>
+                <dt>Pending</dt>
+                <dd className="mono">{summaryCounts.pending}</dd>
+              </div>
+            </dl>
+
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm btn--full"
+              onClick={() => onNavigate('library')}
+            >
+              Browse Evidence Library
+            </button>
           </section>
         </div>
       </div>

@@ -112,6 +112,7 @@ const ALL_SCENARIOS = SCENARIO_GROUPS.flatMap((g) => g.items);
 
 export default function CaseSubmissionForm({
   onSubmit,
+  onCancel = null,
   isSubmitting,
   error,
   prefill = null,
@@ -169,7 +170,7 @@ export default function CaseSubmissionForm({
     e.preventDefault();
     const trimmedMessage = customerMessage.trim();
     if (!trimmedMessage) {
-      setValidationError('Enter a customer message before running evaluation.');
+      setValidationError('Enter a customer message before beginning the investigation.');
       return;
     }
     if (trimmedMessage.length > 5000) {
@@ -183,6 +184,7 @@ export default function CaseSubmissionForm({
 
     setValidationError('');
 
+    // Preserve customer_message verbatim (never append order hints or alter text)
     const payload = {
       customer_message: trimmedMessage,
     };
@@ -199,21 +201,17 @@ export default function CaseSubmissionForm({
   const charCount = customerMessage.length;
 
   return (
-    <section className="card composer-card" aria-label="Case submission composer">
-      <div className="composer-card__head">
-        <div>
-          <p className="eyebrow eyebrow--gold">Primary Workspace</p>
-          <h2>Evaluate Customer Request</h2>
+    <div className="launcher-form">
+      {prefill?.case_id && (
+        <div className="launcher-draft-note">
+          <span className="meta-label">Pending Case Loaded</span>
+          <code className="mono">{prefill.case_id}</code>
         </div>
-        {prefill?.case_id && (
-          <span className="mini-tag mini-tag--accent">Draft: {prefill.case_id}</span>
-        )}
-      </div>
+      )}
 
       <p className="muted small">
-        Paste the customer&apos;s exact statement, including any order reference, requested action,
-        amount, or approval claim. All statements remain unverified until checked against
-        authoritative records.
+        Paste the exact customer statement, including any order reference, requested action,
+        amount, or approval claim. Opening a pending case never submits automatically.
       </p>
 
       <form onSubmit={handleSubmit} className="form">
@@ -222,19 +220,19 @@ export default function CaseSubmissionForm({
             <label htmlFor="customer-message">
               Customer Message <span className="required">*</span>
             </label>
-            <span className={`char-count ${charCount > 4800 ? 'is-warn' : ''}`}>
+            <span className={`char-count mono ${charCount > 4800 ? 'is-warn' : ''}`}>
               {charCount.toLocaleString()} / 5,000
             </span>
           </div>
           <textarea
             id="customer-message"
-            rows={8}
+            rows={7}
             value={customerMessage}
             onChange={(e) => {
               setCustomerMessage(e.target.value);
               if (validationError) setValidationError('');
             }}
-            placeholder="Paste the customer's explanation, order reference (e.g. ORD-9001), requested action, amount, and any approval claim…"
+            placeholder="Paste the customer's exact explanation, order reference, requested action, amount, and any approval claim…"
             aria-invalid={Boolean(validationError)}
             aria-describedby={validationError ? 'composer-error' : undefined}
             disabled={isSubmitting}
@@ -243,8 +241,8 @@ export default function CaseSubmissionForm({
         </div>
 
         <div className="composer-meta-box">
-          <span className="meta-label">Optional Case Metadata</span>
-          <div className="composer-meta-grid">
+          <span className="meta-label">Optional Case Context</span>
+          <div className="composer-meta-grid composer-meta-grid--2">
             <div className="field">
               <label htmlFor="case-id">Case ID</label>
               <input
@@ -264,7 +262,7 @@ export default function CaseSubmissionForm({
                 type="text"
                 value={customerId}
                 onChange={(e) => setCustomerId(e.target.value)}
-                placeholder="Optional (e.g. CUST-1001)"
+                placeholder="Optional"
                 disabled={isSubmitting}
               />
             </div>
@@ -305,7 +303,7 @@ export default function CaseSubmissionForm({
         <div className="form__actions">
           <button type="submit" className="btn btn--primary btn--grow" disabled={isSubmitting}>
             {isSubmitting && <span className="btn-spinner" aria-hidden="true" />}
-            <span>{isSubmitting ? 'Evaluating…' : 'Evaluate Request'}</span>
+            <span>{isSubmitting ? 'Investigating…' : 'Begin Investigation'}</span>
           </button>
           <button
             type="button"
@@ -315,10 +313,20 @@ export default function CaseSubmissionForm({
           >
             Clear
           </button>
+          {onCancel && (
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={onCancel}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </button>
+          )}
         </div>
       </form>
 
-      {/* Optional Demo / Scenario Loader — strictly separate & never auto-loaded */}
+      {/* Optional Demo / Scenario Loader — strictly explicit, never auto-loaded */}
       <div className="sample-loader">
         <button
           type="button"
@@ -328,7 +336,7 @@ export default function CaseSubmissionForm({
           onClick={() => setShowSampleLoader((open) => !open)}
           disabled={isSubmitting}
         >
-          <span>{showSampleLoader ? 'Hide sample scenarios' : 'Optional: Load a sample scenario…'}</span>
+          {showSampleLoader ? 'Hide sample scenarios' : 'Optional: Load a sample scenario…'}
         </button>
 
         {showSampleLoader && (
@@ -355,7 +363,7 @@ export default function CaseSubmissionForm({
             </select>
             <button
               type="button"
-              className="btn btn--ghost btn--sm"
+              className="btn btn--secondary btn--sm"
               disabled={isSubmitting || !selectedScenario}
               onClick={handleLoadSelectedScenario}
             >
@@ -364,6 +372,6 @@ export default function CaseSubmissionForm({
           </div>
         )}
       </div>
-    </section>
+    </div>
   );
 }
