@@ -1,101 +1,114 @@
 /* =========================================================================
-   TrustDesk Design System v2 — "Editorial Fintech × Investigation Desk"
-   Warm ivory paper canvas, rich midnight navy authority, muted cobalt
-   action accents, restrained antique-gold highlights.
+   TrustDesk 2.0 Design Tokens — Modern Classic Editorial
+   Balanced neutral stone foundation with controlled palette accents:
+     Soft Charcoal  #343B39
+     Deep Petrol    #345B57
+     Terracotta     #A65F4C
+     Muted Sand     #E5CFA9
+     Sage           #A7AD96
+     Warm Parchment #E7DFD0
+   Flat surfaces, crisp hairline borders, zero gradients or dark-mode chrome.
    ========================================================================= */
 
 :root {
-  /* Typography Pairing: Editorial Serif + Geometric UI + Technical Mono */
+  /* Typography Pairing */
   --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Warm Ivory & Parchment Foundations */
-  --bg-canvas: #f7f4ee;
-  --bg-canvas-deep: #efeae0;
-  --bg-surface: #ffffff;
-  --bg-paper: #fdfcf9;
-  --bg-subtle: #f4f1ea;
-  --bg-muted: #eae5da;
+  /* Core Controlled Palette */
+  --charcoal: #343b39;
+  --charcoal-strong: #232826;
+  --charcoal-soft: #4e5653;
+  --petrol: #345b57;
+  --petrol-hover: #284845;
+  --petrol-soft: #e9efee;
+  --petrol-border: #bfd0cd;
+  --terracotta: #a65f4c;
+  --terracotta-hover: #8d4e3d;
+  --terracotta-soft: #f5ebe7;
+  --terracotta-border: #dfc0b7;
+  --sand: #e5cfa9;
+  --sand-soft: #f6efe2;
+  --sand-border: #d8c29a;
+  --sand-ink: #6a5226;
+  --sage: #a7ad96;
+  --sage-soft: #eff1ec;
+  --sage-border: #cfd4c4;
+  --parchment: #e7dfd0;
+  --parchment-soft: #f4f0e8;
 
-  /* Rich Midnight Navy Foundations (Sidebar, Mastheads, Dossier Seals) */
-  --navy-950: #0b1422;
-  --navy-900: #101e33;
-  --navy-850: #162742;
-  --navy-800: #1e3354;
-  --navy-700: #2a436c;
-  --navy-border: rgba(255, 255, 255, 0.09);
-  --navy-border-strong: rgba(255, 255, 255, 0.16);
-  --navy-ink: #f6f3ec;
-  --navy-muted: #a6b2c6;
-  --navy-faint: #74849e;
+  /* Balanced Neutral Foundations (not pure white, not parchment/sage dominant) */
+  --bg-canvas: #f2f1ed;
+  --bg-canvas-deep: #e8e6e0;
+  --bg-surface: #f9f8f5;
+  --bg-paper: #f9f8f5;
+  --bg-elevated: #fcfbf9;
+  --bg-subtle: #ecebe6;
+  --bg-muted: #e3e1da;
 
-  /* Paper Borders & Hairlines */
-  --border-hairline: #e6e0d4;
-  --border-default: #d7cfbf;
-  --border-strong: #bfb49f;
+  /* Sidebar Foundation — clean structured stone/neutral (light, editorial) */
+  --sidebar-bg: #ebe9e3;
+  --sidebar-border: #d5d2c9;
 
-  /* Editorial Ink Scale */
-  --ink-primary: #141c28;
-  --ink-secondary: #374152;
-  --ink-muted: #5f6672;
-  --ink-faint: #848994;
-  --ink-on-dark: #f5f2eb;
+  /* Borders & Hairlines */
+  --border-hairline: #dfddd6;
+  --border-default: #cbc8bf;
+  --border-strong: #a9a59a;
 
-  /* Muted Cobalt Primary Accent */
-  --accent: #244b8a;
-  --accent-hover: #1a3a6e;
-  --accent-soft: #eef2f8;
-  --accent-border: #c1cfe5;
-  --focus-ring: rgba(36, 75, 138, 0.24);
+  /* Ink Scale */
+  --ink-primary: #252b29;
+  --ink-secondary: #3f4745;
+  --ink-muted: #5c6360;
+  --ink-faint: #787e7b;
+  --ink-on-dark: #f7f6f2;
 
-  /* Restrained Antique Gold Highlight */
-  --gold: #b08a42;
-  --gold-bright: #cfa95f;
-  --gold-soft: #f7f1e3;
-  --gold-border: #dfd0ae;
-  --gold-ink: #6e531d;
+  /* Action Accent Aliases (Deep Petrol) */
+  --accent: var(--petrol);
+  --accent-hover: var(--petrol-hover);
+  --accent-soft: var(--petrol-soft);
+  --accent-border: var(--petrol-border);
+  --focus-ring: rgba(52, 91, 87, 0.28);
 
-  /* Semantic Decision Colors — deep, dignified, print-inspired */
-  --approve-fg: #13563f;
-  --approve-bg: #eef5f1;
-  --approve-border: #b8d8c8;
-  --approve-accent: #1d7556;
+  /* Semantic Decision Colors — restrained, high-contrast, harmonious */
+  --approve-fg: #264844;
+  --approve-bg: #e7efed;
+  --approve-border: #b6cbc8;
+  --approve-accent: #345b57;
 
-  --reject-fg: #7f2222;
-  --reject-bg: #f9efef;
-  --reject-border: #e6c2c2;
-  --reject-accent: #a62e2e;
+  --reject-fg: #7f3d2d;
+  --reject-bg: #f6ebe7;
+  --reject-border: #dfbeb4;
+  --reject-accent: #a65f4c;
 
-  --request-fg: #784c0a;
-  --request-bg: #faf4e6;
-  --request-border: #e6d1a3;
-  --request-accent: #ad7216;
+  --request-fg: #6b501f;
+  --request-bg: #f7efe0;
+  --request-border: #dbc295;
+  --request-accent: #b08843;
 
-  --escalate-fg: #432e70;
-  --escalate-bg: #f2eff8;
-  --escalate-border: #cfc4e6;
-  --escalate-accent: #5e4499;
+  --escalate-fg: #343b39;
+  --escalate-bg: #eaebe6;
+  --escalate-border: #c2c6b6;
+  --escalate-accent: #5e665a;
 
-  /* Legacy alias for code preview surface */
-  --bg-code: #0e1929;
+  /* Code Preview Surface */
+  --bg-code: #292f2d;
 
-  /* Spacing & Sizing */
-  --sidebar-width: 256px;
-  --topbar-height: 64px;
+  /* Layout Sizing */
+  --sidebar-width: 248px;
+  --topbar-height: 68px;
 
-  /* Radii — slightly sharper, architectural fintech feel */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  /* Crisp Architectural Radii */
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 9px;
   --radius-full: 999px;
 
-  /* Warm, Layered Depth */
-  --shadow-xs: 0 1px 2px rgba(16, 30, 51, 0.04);
-  --shadow-sm: 0 2px 6px rgba(16, 30, 51, 0.05), 0 1px 2px rgba(16, 30, 51, 0.03);
-  --shadow-md: 0 12px 32px rgba(16, 30, 51, 0.12), 0 3px 8px rgba(16, 30, 51, 0.06);
-  --shadow-navy: 0 10px 28px rgba(11, 20, 34, 0.2);
+  /* Flat Minimal Separation (no heavy drop shadows or glows) */
+  --shadow-xs: 0 1px 0 rgba(35, 40, 38, 0.04);
+  --shadow-sm: 0 1px 3px rgba(35, 40, 38, 0.06);
+  --shadow-md: 0 8px 24px rgba(35, 40, 38, 0.12);
 
   /* Purposeful Motion */
   --ease-out: cubic-bezier(0.2, 0.72, 0.2, 1);

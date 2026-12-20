@@ -2,40 +2,35 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   BrandMark,
   CloseIcon,
-  EvaluateIcon,
   MenuIcon,
-  PairsIcon,
+  OverviewIcon,
   QueueIcon,
   RecordsIcon,
   RefreshIcon,
 } from './Icons.jsx';
 
-const PRIMARY_NAV_ITEMS = [
-  { id: 'review', label: 'Evaluate', icon: EvaluateIcon, primary: true },
-  { id: 'pairs', label: 'Paired Cases', icon: PairsIcon },
-  { id: 'records', label: 'Reference Records', icon: RecordsIcon },
-];
-
-const HISTORY_NAV_ITEMS = [
-  { id: 'cases', label: 'Cases', icon: QueueIcon },
+const NAV_ITEMS = [
+  { id: 'workspace', label: 'Workspace', icon: OverviewIcon },
+  { id: 'investigations', label: 'Investigations', icon: QueueIcon },
+  { id: 'library', label: 'Evidence Library', icon: RecordsIcon },
 ];
 
 const VIEW_META = {
-  review: {
-    title: 'Evaluate Request',
-    subtitle: 'Submit a customer statement for deterministic, evidence-backed review.',
+  workspace: {
+    title: 'Workspace',
+    subtitle: 'Active case register, unresolved requests, and investigation desk.',
   },
-  cases: {
-    title: 'Cases',
-    subtitle: 'Search, filter, and inspect historical customer evaluations.',
+  investigations: {
+    title: 'Investigations',
+    subtitle: 'Search, filter, and review evaluated and pending cases.',
   },
-  pairs: {
-    title: 'Paired Cases',
-    subtitle: 'Compare similar narratives against differing verified evidence.',
+  investigation: {
+    title: 'Investigation Dossier',
+    subtitle: 'Evidence reconciliation, policy verification, and counterfactual exploration.',
   },
-  records: {
-    title: 'Reference Records',
-    subtitle: 'Official policies, transaction ledgers, and approval registers.',
+  library: {
+    title: 'Evidence Library',
+    subtitle: 'Authoritative policies, transaction ledger, and manager approval register.',
   },
 };
 
@@ -47,6 +42,8 @@ export default function AppShell({
   onRefresh,
   isRefreshing = false,
   headerActions = null,
+  headerTitle = null,
+  headerSubtitle = null,
   children,
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -105,40 +102,12 @@ export default function AppShell({
     setMobileNavOpen(false);
   }
 
-  const meta = VIEW_META[activeView] || VIEW_META.review;
+  const baseMeta = VIEW_META[activeView] || VIEW_META.workspace;
+  const title = headerTitle || baseMeta.title;
+  const subtitle = headerSubtitle || baseMeta.subtitle;
   const isHealthy = health?.status === 'ok';
   const navExpanded = isMobileViewport() ? mobileNavOpen : desktopNavOpen;
-
-  function renderNavButton(item) {
-    const Icon = item.icon;
-    const active = activeView === item.id;
-    const badgeCount =
-      item.id === 'cases'
-        ? counts.cases
-        : item.id === 'pairs'
-        ? counts.pairs
-        : item.id === 'records'
-        ? counts.policies
-        : null;
-
-    return (
-      <button
-        key={item.id}
-        type="button"
-        className={`nav-item ${item.primary ? 'nav-item--primary' : ''} ${
-          active ? 'is-active' : ''
-        }`}
-        aria-current={active ? 'page' : undefined}
-        onClick={() => handleSelect(item.id)}
-      >
-        <Icon className="nav-item__icon" />
-        <span className="nav-item__label">{item.label}</span>
-        {typeof badgeCount === 'number' && (
-          <span className="nav-item__count">{badgeCount}</span>
-        )}
-      </button>
-    );
-  }
+  const activeNavId = activeView === 'investigation' ? 'investigations' : activeView;
 
   return (
     <div className="shell">
@@ -146,7 +115,6 @@ export default function AppShell({
         Skip to main content
       </a>
 
-      {/* Mobile Backdrop */}
       {mobileNavOpen && (
         <div
           className="sidebar-backdrop"
@@ -155,7 +123,6 @@ export default function AppShell({
         />
       )}
 
-      {/* Persistent Sidebar (Desktop collapsible) / Modal Drawer (<= 960px) */}
       <aside
         id="primary-sidebar"
         className={`sidebar ${mobileNavOpen ? 'is-open' : ''} ${
@@ -165,40 +132,63 @@ export default function AppShell({
       >
         <div className="sidebar__brand">
           <div className="brand-lockup">
-            <BrandMark size={32} />
+            <BrandMark size={30} />
             <div>
               <span className="brand-lockup__name">TrustDesk</span>
-              <span className="brand-lockup__tag">Decision Review</span>
+              <span className="brand-lockup__tag">Investigation Desk</span>
             </div>
           </div>
           <button
             ref={closeBtnRef}
             type="button"
-            className="icon-btn sidebar__close"
+            className="icon-btn icon-btn--subtle sidebar__close"
             aria-label="Close navigation menu"
             onClick={closeNav}
           >
-            <CloseIcon />
+            <CloseIcon width={16} height={16} />
           </button>
         </div>
 
         <nav className="sidebar__nav">
-          <span className="sidebar__section-label">Workspace</span>
-          {PRIMARY_NAV_ITEMS.map(renderNavButton)}
+          <span className="sidebar__section-label">Navigation</span>
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeNavId === item.id;
+            const badgeCount =
+              item.id === 'investigations'
+                ? counts.cases
+                : item.id === 'library'
+                ? counts.records
+                : null;
 
-          <div className="sidebar__divider" aria-hidden="true" />
-          <span className="sidebar__section-label sidebar__section-label--history">
-            History
-          </span>
-          {HISTORY_NAV_ITEMS.map(renderNavButton)}
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`nav-item ${active ? 'is-active' : ''}`}
+                aria-current={active ? 'page' : undefined}
+                onClick={() => handleSelect(item.id)}
+              >
+                <Icon className="nav-item__icon" width={17} height={17} />
+                <span className="nav-item__label">{item.label}</span>
+                {typeof badgeCount === 'number' && (
+                  <span className="nav-item__count">{badgeCount}</span>
+                )}
+              </button>
+            );
+          })}
         </nav>
 
         <div className="sidebar__footer">
           <div className="system-card" aria-live="polite">
             <div className="system-card__head">
-              <span className={`status-dot ${health ? (isHealthy ? 'is-ok' : 'is-err') : 'is-idle'}`} />
+              <span
+                className={`status-dot ${
+                  health ? (isHealthy ? 'is-ok' : 'is-err') : 'is-idle'
+                }`}
+              />
               <span className="system-card__title">
-                {health ? (isHealthy ? 'System Operational' : 'Service Degraded') : 'Connecting…'}
+                {health ? (isHealthy ? 'Engine Ready' : 'Service Degraded') : 'Connecting…'}
               </span>
             </div>
             <dl className="system-card__meta">
@@ -210,19 +200,14 @@ export default function AppShell({
                 <dt>Policies</dt>
                 <dd>{health?.policies_loaded ?? '—'}</dd>
               </div>
-              <div>
-                <dt>Extractor</dt>
-                <dd>{health?.llm_provider || '—'}</dd>
-              </div>
             </dl>
           </div>
           <p className="sidebar__footnote">
-            Deterministic engine · Claims always unverified until corroborated.
+            Deterministic policy engine. Customer claims remain unverified until corroborated.
           </p>
         </div>
       </aside>
 
-      {/* Main Content Area */}
       <div className="shell__body" inert={mobileNavOpen ? '' : undefined}>
         <header className="shell-topbar">
           <div className="shell-topbar__left">
@@ -235,11 +220,11 @@ export default function AppShell({
               aria-controls="primary-sidebar"
               onClick={toggleNav}
             >
-              <MenuIcon />
+              <MenuIcon width={17} height={17} />
             </button>
-            <div>
-              <h1 className="page-title">{meta.title}</h1>
-              <p className="page-subtitle">{meta.subtitle}</p>
+            <div className="shell-topbar__headings">
+              <h1 className="page-title">{title}</h1>
+              <p className="page-subtitle">{subtitle}</p>
             </div>
           </div>
 
@@ -248,13 +233,17 @@ export default function AppShell({
             {onRefresh && (
               <button
                 type="button"
-                className="btn btn--ghost btn--sm"
+                className="btn btn--secondary btn--icon-text"
                 onClick={onRefresh}
                 disabled={isRefreshing}
-                aria-label="Refresh workspace data"
+                aria-busy={isRefreshing}
+                aria-label="Refresh records and investigations"
+                title="Refresh data"
               >
                 <RefreshIcon className={isRefreshing ? 'spin' : ''} width={15} height={15} />
-                <span className="btn-label-desktop">Refresh</span>
+                <span className="btn-label-desktop">
+                  {isRefreshing ? 'Refreshing…' : 'Refresh'}
+                </span>
               </button>
             )}
           </div>

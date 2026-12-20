@@ -12,8 +12,8 @@ const iconProps = {
   'aria-hidden': 'true',
 };
 
-/** Distinctive TrustDesk architectural crest (navy medallion, ivory shield, antique-gold check) */
-export function BrandMark({ size = 34 }) {
+/** Flat Modern Classic TrustDesk emblem (deep petrol, warm sand check, crisp frame) */
+export function BrandMark({ size = 32 }) {
   return (
     <svg
       width={size}
@@ -22,24 +22,17 @@ export function BrandMark({ size = 34 }) {
       fill="none"
       aria-hidden="true"
     >
-      <rect width="40" height="40" rx="9" fill="#162742" stroke="#CFA95F" strokeOpacity="0.45" strokeWidth="1" />
+      <rect width="40" height="40" rx="6" fill="#345B57" />
       <path
-        d="M20 7.5L30 11.8V19.3C30 25.5 25.7 30.2 20 32.5C14.3 30.2 10 25.5 10 19.3V11.8L20 7.5Z"
-        stroke="#F6F3EC"
+        d="M20 8L29.5 12V19.4C29.5 25.3 25.4 29.8 20 32C14.6 29.8 10.5 25.3 10.5 19.4V12L20 8Z"
+        stroke="#F7F6F2"
         strokeWidth="1.5"
         strokeLinejoin="round"
       />
       <path
-        d="M20 11.2L26.8 14.1V19.2C26.8 23.6 23.8 27 20 28.6C16.2 27 13.2 23.6 13.2 19.2V14.1L20 11.2Z"
-        fill="#0E1929"
-        stroke="#CFA95F"
-        strokeOpacity="0.55"
-        strokeWidth="0.9"
-      />
-      <path
-        d="M16.1 19.9L18.9 22.7L24.2 17"
-        stroke="#CFA95F"
-        strokeWidth="1.9"
+        d="M15.8 19.9L18.8 22.9L24.4 17.1"
+        stroke="#E5CFA9"
+        strokeWidth="2.1"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -138,6 +131,31 @@ export function ChevronDownIcon(props) {
   return (
     <svg {...iconProps} {...props}>
       <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
+
+export function PlusIcon(props) {
+  return (
+    <svg {...iconProps} {...props}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+export function ArrowLeftIcon(props) {
+  return (
+    <svg {...iconProps} {...props}>
+      <path d="M19 12H5M12 19l-7-7 7-7" />
+    </svg>
+  );
+}
+
+export function LabIcon(props) {
+  return (
+    <svg {...iconProps} {...props}>
+      <path d="M9 3h6M10 3v5.5L5.2 17.6A2 2 0 0 0 7 20.5h10a2 2 0 0 0 1.8-2.9L14 8.5V3" />
+      <path d="M7.5 15h9" />
     </svg>
   );
 }
