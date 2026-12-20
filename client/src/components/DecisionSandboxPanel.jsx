@@ -183,8 +183,8 @@ export default function DecisionSandboxPanel({
 
                 <div
                   className={`lab-verdict-pane lab-verdict-pane--sim ${
-                    simulation?.decisionChanged ? 'is-shifted' : ''
-                  }`}
+                    simulation ? `lab-verdict-pane--outcome-${simulation.decisionResult.decision}` : ''
+                  } ${simulation?.decisionChanged ? 'is-shifted' : ''}`}
                 >
                   <div className="lab-verdict-pane__head">
                     <span className="lab-pane-label">Counterfactual Outcome</span>

@@ -102,3 +102,18 @@ Hackathon submission record for **Klymb AI Vibe Code Hackathon — Problem 2: De
   - Secret scan (`client/src`, `client/dist`) → **PASSED** (`SECRET_SCAN_CLEAN`).
   - Protected backend/API/DB/engine/reconciliation/sandbox-logic files → **UNCHANGED**.
   - **Live Browser QA Note:** Chrome DevTools MCP is disconnected in this session (`DevToolsActivePort` unavailable); manual visual check recommended on `http://localhost:4173` before pushing/promoting `redesign-review`.
+
+
+### 12. Semantic Colour System & Visible Surface Cascade Fixes
+- **Phase:** Post-Approval Visual Polish (`redesign-review`) | **Date:** 2026-12-20
+- **Prompt `[Summary]`:** Apply a unified, clearly visible semantic colour system while preserving the Bright AI Workspace layout, typography, spacing, navigation, and all functionality:
+  - Electric Indigo `#5B4DF0` / `#EEF0FF` primary brand accent (replaced 18 hardcoded `#4f46e5` values and added subtle indigo gradient on primary buttons).
+  - `approve` → Emerald Teal `#059669` / `#ECFDF5` (ink `#065F46`).
+  - `request_info` → Sky Cyan `#0284C7` / `#F0F9FF` (ink `#075985`).
+  - `escalate` → Warm Amber `#D97706` / `#FFFBEB` (ink `#92400E`).
+  - `reject` → Soft Crimson `#E11D48` / `#FFF1F2` (ink `#BE123C`).
+- **Cascade Fixes Applied `[Summary]`:**
+  - Fixed `.lab-verdict-pane--sim.is-shifted` specificity override in `client/src/styles/ai-workspace.css` so active Decision Sandbox outcome panes visibly display their matching semantic surface while preserving **`SIMULATED · NOT SAVED`**.
+  - Updated all `.recon-row--*` states in `client/src/styles/app.css` to full tinted backgrounds + 4px left accent bars (removed stray `#f6f6f3`).
+  - Added visible semantic pastel surfaces to Overview metric tiles, Active Queue case cards, active sidebar navigation item, verdict ribbon/inspector cards, and Official Policies conflict cards/rule chips.
+- **Verification:** `npm --prefix client run build` → **PASSED**; `node client/tests/decision-sandbox-check.mjs` → **PASSED**; secret scan → **CLEAN**; backend/DB/API/engine/reconciliation/simulation logic → **UNCHANGED**. Left uncommitted on `redesign-review` awaiting final approval.

@@ -18,10 +18,10 @@
 
   /* Vibrant Indigo / Blue-Violet Primary Accent */
   --indigo: #5b4df0;
-  --indigo-hover: #4a3cd9;
+  --indigo-hover: #4c3ee0;
   --indigo-active: #3d31bf;
-  --indigo-soft: #f0eeff;
-  --indigo-border: #cfc8fc;
+  --indigo-soft: #eef0ff;
+  --indigo-border: #c9cffc;
   --indigo-glow: rgba(91, 77, 240, 0.24);
 
   /* Pastel Starter Icon Tiles */
@@ -55,8 +55,8 @@
   --sidebar-border: #e3e8f2;
 
   /* Crisp Cool Hairline Borders */
-  --border-hairline: #e9edf5;
-  --border-default: #d7deeb;
+  --border-hairline: #e8ebf3;
+  --border-default: #dde2ee;
   --border-strong: #b4bfd1;
 
   /* High-Contrast Ink Scale */
@@ -109,26 +109,41 @@
   --accent-border: var(--indigo-border);
   --focus-ring: rgba(91, 77, 240, 0.24);
 
-  /* Semantic Decision Colors — fresh, harmonious, accessible */
-  --approve-fg: #047857;
+  /* Semantic Decision & Status Colors (WCAG AA ink on soft tints) */
+  /* Eligible / Valid */
+  --approve-fg: #065f46;
   --approve-bg: #ecfdf5;
   --approve-border: #a7f3d0;
-  --approve-accent: #10b981;
+  --approve-accent: #059669;
 
+  /* Action Needed / Warning */
+  --warning-fg: #92400e;
+  --warning-bg: #fffbeb;
+  --warning-border: #fde68a;
+  --warning-accent: #d97706;
+
+  /* Ineligible / Expired */
   --reject-fg: #be123c;
   --reject-bg: #fff1f2;
   --reject-border: #fecdd3;
   --reject-accent: #e11d48;
 
-  --request-fg: #92400e;
-  --request-bg: #fffbeb;
-  --request-border: #fde68a;
-  --request-accent: #f59e0b;
+  /* Trust / Information */
+  --info-fg: #075985;
+  --info-bg: #f0f9ff;
+  --info-border: #bae6fd;
+  --info-accent: #0284c7;
 
-  --escalate-fg: #4338ca;
-  --escalate-bg: #eef2ff;
-  --escalate-border: #c7d2fe;
-  --escalate-accent: #6366f1;
+  /* Decision aliases */
+  --request-fg: var(--info-fg);
+  --request-bg: var(--info-bg);
+  --request-border: var(--info-border);
+  --request-accent: var(--info-accent);
+
+  --escalate-fg: var(--warning-fg);
+  --escalate-bg: var(--warning-bg);
+  --escalate-border: var(--warning-border);
+  --escalate-accent: var(--warning-accent);
 
   /* Code Preview Surface */
   --bg-code: #171c2b;

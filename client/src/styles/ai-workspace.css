@@ -123,11 +123,16 @@
 }
 
 .ai-nav-item.is-active {
-  background: #ffffff;
+  background: var(--indigo-soft);
   color: var(--indigo);
-  border-color: #dbe3f4;
+  border-color: var(--indigo-border);
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(45, 58, 110, 0.07);
+  box-shadow: 0 2px 8px rgba(91, 77, 240, 0.12);
+}
+
+.ai-nav-item.is-active .ai-nav-item__count {
+  background: var(--indigo);
+  color: #ffffff;
 }
 
 .ai-nav-item__icon {
@@ -225,23 +230,7 @@
 }
 
 .ai-history-dot--approve {
-  background: #10b981;
-}
-
-.ai-history-dot--reject {
-  background: #e11d48;
-}
-
-.ai-history-dot--request_info {
-  background: #3b82f6;
-}
-
-.ai-history-dot--escalate {
-  background: #4f46e5;
-}
-
-.ai-history-dot--pending {
-  background: #94a3b8;
+  background: var(--approve-accent);
 }
 
 .ai-history-dot--reject {
@@ -249,15 +238,15 @@
 }
 
 .ai-history-dot--request_info {
-  background: var(--request-accent);
+  background: var(--info-accent);
 }
 
 .ai-history-dot--escalate {
-  background: var(--escalate-accent);
+  background: var(--warning-accent);
 }
 
 .ai-history-dot--pending {
-  background: #a8b3c7;
+  background: #94a3b8;
 }
 
 .ai-history-item__id {
@@ -296,7 +285,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #4f46e5;
+  background: var(--indigo);
   color: #ffffff;
   font-size: 12px;
   font-weight: 700;
@@ -454,16 +443,16 @@
 
 .btn-pill--primary,
 .btn--primary {
-  background: #4f46e5;
+  background: linear-gradient(135deg, #6b5ef5 0%, var(--indigo) 100%);
   color: #ffffff;
-  border: 1px solid #4338ca;
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.28);
+  border: 1px solid var(--indigo-hover);
+  box-shadow: 0 4px 14px rgba(91, 77, 240, 0.28);
 }
 
 .btn-pill--primary:hover:not(:disabled),
 .btn--primary:hover:not(:disabled) {
-  background: #4338ca;
-  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.34);
+  background: linear-gradient(135deg, #5b4df0 0%, var(--indigo-hover) 100%);
+  box-shadow: 0 6px 18px rgba(91, 77, 240, 0.34);
   transform: translateY(-1px);
 }
 
@@ -771,7 +760,7 @@
 }
 
 .starter-card.is-selected {
-  border-color: #4f46e5;
+  border-color: var(--indigo);
   background: #f5f7ff;
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
 }
@@ -836,7 +825,7 @@
 .starter-card__cue {
   font-size: 12px;
   font-weight: 600;
-  color: #4f46e5;
+  color: var(--indigo);
   background: #eef2ff;
   padding: 2px 9px;
   border-radius: var(--radius-full);
@@ -845,7 +834,7 @@
 
 .starter-card:hover .starter-card__cue,
 .starter-card.is-selected .starter-card__cue {
-  background: #4f46e5;
+  background: var(--indigo);
   color: #ffffff;
 }
 
@@ -982,7 +971,7 @@
 }
 
 .ov-tile.is-selected {
-  border-color: #4f46e5;
+  border-color: var(--indigo);
   background: #f5f7ff;
 }
 
@@ -996,23 +985,23 @@
 }
 
 .ov-tile__icon--blue {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--info-bg);
+  color: var(--info-accent);
 }
 
 .ov-tile__icon--indigo {
-  background: #eef2ff;
-  color: #4338ca;
+  background: var(--warning-bg);
+  color: var(--warning-accent);
 }
 
 .ov-tile__icon--sky {
-  background: #f0f9ff;
-  color: #0369a1;
+  background: var(--info-bg);
+  color: var(--info-accent);
 }
 
 .ov-tile__icon--emerald {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--approve-bg);
+  color: var(--approve-accent);
 }
 
 .ov-tile__data {
@@ -1104,7 +1093,7 @@
 }
 
 .ov-tab.is-active {
-  background: #4f46e5;
+  background: var(--indigo);
   color: #ffffff;
 }
 
@@ -1214,7 +1203,7 @@
 }
 
 .ov-action-btn--primary {
-  background: #4f46e5;
+  background: var(--indigo);
   border-color: #4338ca;
   color: #ffffff;
 }
@@ -1231,7 +1220,7 @@
   height: 30px;
   border-radius: 9px;
   background: #ffffff;
-  color: #4f46e5;
+  color: var(--indigo);
   flex-shrink: 0;
 }
 
@@ -1394,13 +1383,78 @@
 }
 
 .stage-switch__btn.is-active {
-  background: #4f46e5;
+  background: var(--indigo);
   color: #ffffff;
 }
 
 .stage-switch__btn--lab.is-active {
-  background: #4f46e5;
+  background: var(--indigo);
   color: #ffffff;
+}
+
+/* Softly tinted decision outcome cards (verdict ribbon & inspector) */
+.verdict-ribbon--approve {
+  background: var(--approve-bg);
+  border-color: var(--approve-border);
+  border-left-color: var(--approve-accent);
+}
+.verdict-ribbon--reject {
+  background: var(--reject-bg);
+  border-color: var(--reject-border);
+  border-left-color: var(--reject-accent);
+}
+.verdict-ribbon--request_info {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  border-left-color: var(--info-accent);
+}
+.verdict-ribbon--escalate {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  border-left-color: var(--warning-accent);
+}
+
+.inspector-verdict--approve {
+  background: var(--approve-bg);
+  border-color: var(--approve-border);
+  border-top-color: var(--approve-accent);
+}
+.inspector-verdict--reject {
+  background: var(--reject-bg);
+  border-color: var(--reject-border);
+  border-top-color: var(--reject-accent);
+}
+.inspector-verdict--request_info {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  border-top-color: var(--info-accent);
+}
+.inspector-verdict--escalate {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  border-top-color: var(--warning-accent);
+}
+
+/* Active Decision Sandbox outcome semantic tinting (keeps calm dashed frame) */
+.lab-verdict-pane--outcome-approve {
+  background: var(--approve-bg);
+  border-color: var(--approve-accent);
+  border-left-color: var(--approve-accent);
+}
+.lab-verdict-pane--outcome-reject {
+  background: var(--reject-bg);
+  border-color: var(--reject-accent);
+  border-left-color: var(--reject-accent);
+}
+.lab-verdict-pane--outcome-request_info {
+  background: var(--info-bg);
+  border-color: var(--info-accent);
+  border-left-color: var(--info-accent);
+}
+.lab-verdict-pane--outcome-escalate {
+  background: var(--warning-bg);
+  border-color: var(--warning-accent);
+  border-left-color: var(--warning-accent);
 }
 
 /* -------------------------------------------------------------------------
@@ -1426,7 +1480,7 @@
 }
 
 .lab-badge {
-  background: #4f46e5;
+  background: var(--indigo);
   color: #ffffff;
   border-radius: var(--radius-full);
   padding: 4px 11px;
@@ -1476,12 +1530,12 @@
 .lab-verdict-pane--sim {
   background: #ffffff;
   border: 1.5px dashed #818cf8;
-  border-left: 4px solid #4f46e5;
+  border-left: 4px solid var(--indigo);
 }
 
 .lab-verdict-pane--sim.is-shifted {
   background: #f5f7ff;
-  border-color: #4f46e5;
+  border-color: var(--indigo);
 }
 
 .lab-lock-tag {
@@ -1504,13 +1558,13 @@
 }
 
 .lab-scenario-card.is-active {
-  border-color: #4f46e5;
+  border-color: var(--indigo);
   background: #eef2ff;
   box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.14);
 }
 
 .lab-scenario-card.is-active .lab-scenario-card__pill {
-  background: #4f46e5;
+  background: var(--indigo);
   color: #ffffff;
 }
 
@@ -1519,7 +1573,7 @@
 }
 
 .lab-delta-pill.is-changed {
-  background: #4f46e5;
+  background: var(--indigo);
   color: #ffffff;
   border-radius: var(--radius-full);
 }
@@ -1537,7 +1591,7 @@
 }
 
 .lab-shift-arrow {
-  color: #4f46e5;
+  color: var(--indigo);
 }
 
 .sandbox-ledger-banner {
@@ -1601,23 +1655,23 @@
 }
 
 .ov-case-item__icon--pending {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--info-bg);
+  color: var(--info-accent);
 }
 
 .ov-case-item__icon--escalate {
-  background: #eef2ff;
-  color: #4338ca;
+  background: var(--warning-bg);
+  color: var(--warning-accent);
 }
 
 .ov-case-item__icon--request_info {
-  background: #f0f9ff;
-  color: #0369a1;
+  background: var(--info-bg);
+  color: var(--info-accent);
 }
 
 .ov-case-item__icon--resolved {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--approve-bg);
+  color: var(--approve-accent);
 }
 
 .ov-case-item__primary {
@@ -1670,7 +1724,7 @@
 .ov-case-item__action {
   font-size: 12.5px;
   font-weight: 600;
-  color: #4f46e5;
+  color: var(--indigo);
   background: #eef2ff;
   padding: 5px 11px;
   border-radius: var(--radius-full);
@@ -1678,7 +1732,7 @@
 }
 
 .ov-case-item:hover .ov-case-item__action {
-  background: #4f46e5;
+  background: var(--indigo);
   color: #ffffff;
 }
 
@@ -1813,8 +1867,217 @@
 }
 
 /* -------------------------------------------------------------------------
-   06. Responsive Breakpoints
+   08. Visible Semantic Surfaces & Cascade Overrides (Final Pass)
+       - Ensures soft semantic backgrounds visibly show on real surfaces
+       - Fixes .lab-verdict-pane--sim.is-shifted specificity override
    ------------------------------------------------------------------------- */
+
+/* Top bar subtle pale periwinkle wash */
+.ai-topbar {
+  background: rgba(245, 247, 252, 0.92);
+  border-bottom: 1px solid #dde3f2;
+}
+
+/* Clear active sidebar indicator count pill */
+.ai-nav-item.is-active .ai-nav-item__count {
+  background: var(--indigo);
+  color: #ffffff;
+}
+
+/* Overview Summary Tiles — visible semantic pastel surfaces */
+.ov-tiles .ov-tile:nth-child(1) {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+}
+.ov-tiles .ov-tile:nth-child(2) {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+.ov-tiles .ov-tile:nth-child(3) {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+}
+.ov-tiles .ov-tile:nth-child(4) {
+  background: var(--approve-bg);
+  border-color: var(--approve-border);
+}
+
+.ov-tiles .ov-tile__icon--blue,
+.ov-tiles .ov-tile__icon--sky {
+  background: #dbeafe;
+  color: var(--info-accent);
+  border: 1px solid var(--info-border);
+}
+.ov-tiles .ov-tile__icon--indigo {
+  background: #fef3c7;
+  color: var(--warning-accent);
+  border: 1px solid var(--warning-border);
+}
+.ov-tiles .ov-tile__icon--emerald {
+  background: #d1fae5;
+  color: var(--approve-accent);
+  border: 1px solid var(--approve-border);
+}
+
+/* Overview Active Queue Case Cards — subtle tinted surface + clear left accent */
+.ov-case-list {
+  gap: 10px;
+}
+
+.ov-case-item--pending {
+  background: #f7fbff;
+  border-color: #d6e9f8;
+  border-left: 4px solid var(--info-accent);
+}
+.ov-case-item--escalate {
+  background: #fffdf5;
+  border-color: #f6e3ad;
+  border-left: 4px solid var(--warning-accent);
+}
+.ov-case-item--request_info {
+  background: #f5fbff;
+  border-color: #cce7f7;
+  border-left: 4px solid var(--info-accent);
+}
+.ov-case-item--resolved {
+  background: #f4fdf9;
+  border-color: #c6eedd;
+  border-left: 4px solid var(--approve-accent);
+}
+
+.ov-case-item__icon--pending,
+.ov-case-item__icon--request_info {
+  background: #e0f2fe;
+  color: var(--info-accent);
+  border: 1px solid var(--info-border);
+}
+.ov-case-item__icon--escalate {
+  background: #fef3c7;
+  color: var(--warning-accent);
+  border: 1px solid var(--warning-border);
+}
+.ov-case-item__icon--resolved {
+  background: #d1fae5;
+  color: var(--approve-accent);
+  border: 1px solid var(--approve-border);
+}
+
+/* Investigation Verdict Ribbon & Inspector Card — unmistakable semantic surfaces */
+.verdict-ribbon.verdict-ribbon--approve {
+  background: var(--approve-bg);
+  border: 1.5px solid var(--approve-border);
+  border-left: 5px solid var(--approve-accent);
+}
+.verdict-ribbon.verdict-ribbon--reject {
+  background: var(--reject-bg);
+  border: 1.5px solid var(--reject-border);
+  border-left: 5px solid var(--reject-accent);
+}
+.verdict-ribbon.verdict-ribbon--request_info {
+  background: var(--info-bg);
+  border: 1.5px solid var(--info-border);
+  border-left: 5px solid var(--info-accent);
+}
+.verdict-ribbon.verdict-ribbon--escalate {
+  background: var(--warning-bg);
+  border: 1.5px solid var(--warning-border);
+  border-left: 5px solid var(--warning-accent);
+}
+
+.inspector-verdict.inspector-verdict--approve {
+  background: var(--approve-bg);
+  border: 1.5px solid var(--approve-border);
+  border-top: 4px solid var(--approve-accent);
+}
+.inspector-verdict.inspector-verdict--approve .kicker {
+  color: var(--approve-fg);
+}
+
+.inspector-verdict.inspector-verdict--reject {
+  background: var(--reject-bg);
+  border: 1.5px solid var(--reject-border);
+  border-top: 4px solid var(--reject-accent);
+}
+.inspector-verdict.inspector-verdict--reject .kicker {
+  color: var(--reject-fg);
+}
+
+.inspector-verdict.inspector-verdict--request_info {
+  background: var(--info-bg);
+  border: 1.5px solid var(--info-border);
+  border-top: 4px solid var(--info-accent);
+}
+.inspector-verdict.inspector-verdict--request_info .kicker {
+  color: var(--info-fg);
+}
+
+.inspector-verdict.inspector-verdict--escalate {
+  background: var(--warning-bg);
+  border: 1.5px solid var(--warning-border);
+  border-top: 4px solid var(--warning-accent);
+}
+.inspector-verdict.inspector-verdict--escalate .kicker {
+  color: var(--warning-fg);
+}
+
+/* Decision Sandbox Simulated Outcome — wins over .is-shifted specificity */
+.lab-verdict-pane.lab-verdict-pane--sim.lab-verdict-pane--outcome-approve,
+.lab-verdict-pane.lab-verdict-pane--sim.is-shifted.lab-verdict-pane--outcome-approve {
+  background: var(--approve-bg);
+  border: 2px dashed var(--approve-accent);
+  border-left: 5px solid var(--approve-accent);
+}
+.lab-verdict-pane--outcome-approve .lab-pane-label {
+  color: var(--approve-fg);
+}
+
+.lab-verdict-pane.lab-verdict-pane--sim.lab-verdict-pane--outcome-reject,
+.lab-verdict-pane.lab-verdict-pane--sim.is-shifted.lab-verdict-pane--outcome-reject {
+  background: var(--reject-bg);
+  border: 2px dashed var(--reject-accent);
+  border-left: 5px solid var(--reject-accent);
+}
+.lab-verdict-pane--outcome-reject .lab-pane-label {
+  color: var(--reject-fg);
+}
+
+.lab-verdict-pane.lab-verdict-pane--sim.lab-verdict-pane--outcome-request_info,
+.lab-verdict-pane.lab-verdict-pane--sim.is-shifted.lab-verdict-pane--outcome-request_info {
+  background: var(--info-bg);
+  border: 2px dashed var(--info-accent);
+  border-left: 5px solid var(--info-accent);
+}
+.lab-verdict-pane--outcome-request_info .lab-pane-label {
+  color: var(--info-fg);
+}
+
+.lab-verdict-pane.lab-verdict-pane--sim.lab-verdict-pane--outcome-escalate,
+.lab-verdict-pane.lab-verdict-pane--sim.is-shifted.lab-verdict-pane--outcome-escalate {
+  background: var(--warning-bg);
+  border: 2px dashed var(--warning-accent);
+  border-left: 5px solid var(--warning-accent);
+}
+.lab-verdict-pane--outcome-escalate .lab-pane-label {
+  color: var(--warning-fg);
+}
+
+/* Official Policies — subtle conflict tint & crisp info rule chips */
+.record-card.record-card--conflict {
+  background: var(--reject-bg);
+  border-color: var(--reject-border);
+}
+.record-card .rule-chip {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-fg);
+}
+
+/* Quick Actions subtle indigo presence */
+.ov-side-card .ov-action-btn--primary {
+  background: linear-gradient(135deg, #6b5ef5 0%, var(--indigo) 100%);
+  border-color: var(--indigo-hover);
+  box-shadow: 0 4px 12px rgba(91, 77, 240, 0.24);
+}
 @media (max-width: 1120px) {
   .ov-grid {
     grid-template-columns: 1fr;

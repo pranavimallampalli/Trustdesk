@@ -675,7 +675,7 @@ button, input, textarea, select {
   border: 1px solid;
 }
 .status-tag--verified { background: var(--approve-bg); color: var(--approve-fg); border-color: var(--approve-border); }
-.status-tag--unverified { background: var(--parchment-soft); color: var(--sand-ink); border-color: var(--sand-border); }
+.status-tag--unverified { background: var(--warning-bg); color: var(--warning-fg); border-color: var(--warning-border); }
 
 .reason-code {
   font-family: var(--font-mono);
@@ -706,7 +706,7 @@ button, input, textarea, select {
   border-radius: var(--radius-xs);
   padding: 2px 7px;
 }
-.mini-tag--warn { background: var(--terracotta-soft); color: var(--reject-fg); }
+.mini-tag--warn { background: var(--warning-bg); color: var(--warning-fg); }
 
 .evidence-pill {
   font-family: var(--font-mono);
@@ -1200,11 +1200,11 @@ button, input, textarea, select {
   align-items: start;
 }
 .recon-row:last-child { border-bottom: none; }
-.recon-row--contradicted { border-left-color: var(--terracotta); background: #fcf7f5; }
-.recon-row--conflict { border-left-color: var(--escalate-accent); background: #f6f6f3; }
-.recon-row--not_verifiable { border-left-color: var(--request-accent); }
-.recon-row--consistent { border-left-color: var(--petrol); }
-.recon-row--see_trace { border-left-color: var(--border-strong); }
+.recon-row--contradicted { border-left: 4px solid var(--reject-accent); background: var(--reject-bg); }
+.recon-row--conflict { border-left: 4px solid var(--warning-accent); background: var(--warning-bg); }
+.recon-row--not_verifiable { border-left: 4px solid var(--info-accent); background: var(--info-bg); }
+.recon-row--consistent { border-left: 4px solid var(--approve-accent); background: var(--approve-bg); }
+.recon-row--see_trace { border-left: 4px solid var(--indigo); background: var(--indigo-soft); }
 
 .recon-cell { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .recon-col-label { display: none; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-faint); }
